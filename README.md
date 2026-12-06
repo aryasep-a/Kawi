@@ -37,7 +37,9 @@ Working:
 Not yet:
 
 - The 100M base model (current checkpoints are 20M-param ablation runs; the
-  F2 ablation checkpoints live in private Hugging Face repos until F2 closes).
+  a0 checkpoint is public at [KawiLM/kawi-20m-ckpt-a0](https://huggingface.co/KawiLM/kawi-20m-ckpt-a0)
+  with a model card — stripped optimizer state, 82 MB; a1-a3 stay private until F3 locks
+  the recipe).
 - SFT fine-tuning and release; eval gates pass before any release.
 
 ## Usage
@@ -96,8 +98,10 @@ Status: the **export pipeline is complete and CI-tested**. Tests
 assert torch vs onnxruntime logits match (atol 1e-3) for prefill and multi-step
 KV-cache decoding, plus an int8-quantized end-to-end run — no real checkpoint needed.
 
-**The Kawi Live web demo ships when a trained checkpoint exists** (pretraining in
-progress). Note for the browser (onnxruntime-web WASM) path: dynamic int8 emits
+**The Kawi Live web demo is already live** at https://aryaseptian.my.id — it runs the
+public kawi-20m-ckpt-a0 weights (fp16 npz) as numpy inference on the server, no AI API
+involved; user corrections are stored for future SFT via the site's learn endpoint.
+Note for the browser (onnxruntime-web WASM) path: dynamic int8 emits
 `MatMulInteger`, which some WASM builds cannot load — if that happens, re-quantize as
 static QDQ int8 with a calibration set (the approach used in aksara-vision).
 
