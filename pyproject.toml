@@ -44,6 +44,6 @@ select = ["E", "F", "W", "I", "B"]
 
 [tool.ruff.lint.per-file-ignores]
 "kaggle/*" = ["E402", "I001"]
-"colab/*" = ["E401", "E402", "I001", "F811", "E701", "E702"]
+"colab/*" = ["E401", "E402", "I001", "F811", "F401", "E501", "E701", "E702"]
 "scripts/model_card.py" = ["E501"]
 "docs/brand/*" = ["E501", "I001", "E401", "E402", "E701", "E702"]
