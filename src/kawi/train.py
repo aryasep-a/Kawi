@@ -50,6 +50,12 @@ class TrainConfig:
     dtype: str = "auto"  # auto | float32 | float16 | bfloat16
     compile: bool = False
     seed: int = 1337
+    # Fase annealing data (E2/F3): pada `anneal_frac` proporsi langkah TERAKHIR,
+    # loader train dialihkan ke `anneal_mix` (data edukatif/desain) sambil LR tetap
+    # turun lewat jadwal cosine. Val loader TIDAK berubah agar angka antar-run
+    # tetap sebanding. 0.0 = tanpa fase annealing (perilaku lama).
+    anneal_frac: float = 0.0
+    anneal_mix: dict = field(default_factory=dict)
     # Porsi contoh SFT yang dipegang untuk validasi (0 = tanpa split val, perilaku lama).
     # Contoh setiap stride ke-i masuk val (deterministik urutan file), sisanya train.
     sft_val_frac: float = 0.05
@@ -78,6 +84,10 @@ class TrainConfig:
             raise ValueError("eval_every, save_every, dan log_every harus >= 1")
         if self.eval_tokens < 1:
             raise ValueError(f"eval_tokens harus >= 1 (dapat {self.eval_tokens})")
+        if not 0 <= self.anneal_frac <= 0.5:
+            raise ValueError(f"anneal_frac harus di antara 0 dan 0.5 (dapat {self.anneal_frac})")
+        if self.anneal_frac > 0 and (not self.anneal_mix or not self.mode == "pretrain"):
+            raise ValueError("anneal_frac > 0 hanya berlaku di mode pretrain dan butuh anneal_mix")
         if self.max_minutes < 0:
             raise ValueError(f"max_minutes harus >= 0 (dapat {self.max_minutes})")
         if not 0 <= self.sft_val_frac < 1:
@@ -111,8 +121,11 @@ def load_config(path: str | Path) -> tuple[KawiConfig, TrainConfig]:
                     "Jalankan kawi prepare/tokenizer ulang agar meta dibuat, atau set "
                     "model.vocab_size secara eksplisit di config."
                 )
-            print(f"PERINGATAN: vocab_size auto tetapi {meta} dan {tok_meta} tidak ada; "
-                  f"fallback ke default {KawiConfig().vocab_size}.", file=sys.stderr)
+            print(
+                f"PERINGATAN: vocab_size auto tetapi {meta} dan {tok_meta} tidak ada; "
+                f"fallback ke default {KawiConfig().vocab_size}.",
+                file=sys.stderr,
+            )
             model["vocab_size"] = KawiConfig().vocab_size
         elif len(set(found.values())) > 1:
             raise SystemExit(
@@ -195,8 +208,9 @@ class SFTLoader:
     loader biasa hanya contoh train, sehingga SFT tidak mengevaluasi pada data latih.
     """
 
-    def __init__(self, path: str, tokenizer, seq_len: int, seed: int = 0, val_frac: float = 0.0,
-                 val_split: bool = False) -> None:
+    def __init__(
+        self, path: str, tokenizer, seq_len: int, seed: int = 0, val_frac: float = 0.0, val_split: bool = False
+    ) -> None:
         from kawi.data.clean import to_messages
         from kawi.io import read_jsonl
 
@@ -241,8 +255,17 @@ class SFTLoader:
             used += sum(len(ids) - 1 for ids, _ in chunk)
 
 
-def save_checkpoint(path: Path, model, optimizer, scaler, step: int, mcfg: KawiConfig, tcfg: TrainConfig, extra=None,
-                    half_weights: bool = False):
+def save_checkpoint(
+    path: Path,
+    model,
+    optimizer,
+    scaler,
+    step: int,
+    mcfg: KawiConfig,
+    tcfg: TrainConfig,
+    extra=None,
+    half_weights: bool = False,
+):
     """Simpan checkpoint secara atomik (tmp + os.replace).
 
     `half_weights=True` menyimpan bobot model dalam fp16 (hemat ~50% disk) — dipakai untuk
@@ -360,20 +383,34 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
 
         model = DDP(model, device_ids=[int(os.environ.get("LOCAL_RANK", 0))] if dev_type == "cuda" else None)
 
+    anneal_start = -1
+    anneal_loader = None
     if tc.mode == "pretrain":
         from kawi.data.shards import TokenLoader
 
         mix = tc.mix or None
         train_loader = TokenLoader(tc.data_dir, "train", mcfg.max_seq_len, seed=tc.seed + rank + step, mix=mix)
         val_loader = TokenLoader(tc.data_dir, "val", mcfg.max_seq_len, seed=0, mix=mix)
+        anneal_start = int(round(tc.max_steps * (1.0 - tc.anneal_frac))) if tc.anneal_frac > 0 else -1
+        anneal_loader = (
+            TokenLoader(tc.data_dir, "train", mcfg.max_seq_len, seed=tc.seed + rank + 1, mix=tc.anneal_mix)
+            if anneal_start >= 0
+            else None
+        )
         if master:
             print("campuran data:", {k: round(v, 3) for k, v in train_loader.weights.items()})
+            if anneal_loader is not None:
+                print(
+                    f"annealing: mulai step {anneal_start} ({tc.anneal_frac:.0%} akhir), campuran:",
+                    {k: round(v, 3) for k, v in anneal_loader.weights.items()},
+                )
     elif tc.mode == "sft":
         from kawi.tokenizer import KawiTokenizer
 
         tok = KawiTokenizer(tc.tokenizer)
-        train_loader = SFTLoader(tc.sft_path, tok, mcfg.max_seq_len, seed=tc.seed + rank + step,
-                                 val_frac=tc.sft_val_frac)
+        train_loader = SFTLoader(
+            tc.sft_path, tok, mcfg.max_seq_len, seed=tc.seed + rank + step, val_frac=tc.sft_val_frac
+        )
         val_loader = None
         if tc.sft_val_frac > 0:
             vl = SFTLoader(tc.sft_path, tok, mcfg.max_seq_len, seed=0, val_frac=tc.sft_val_frac, val_split=True)
@@ -403,9 +440,12 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
         lr = lr_at(step, tc)
         for g in optimizer.param_groups:
             g["lr"] = lr
+        loader_now = train_loader
+        if anneal_loader is not None and step >= anneal_start:
+            loader_now = anneal_loader
         loss_acc = 0.0
         for micro in range(tc.grad_accum):
-            x, y = train_loader.batch(tc.micro_batch)
+            x, y = loader_now.batch(tc.micro_batch)
             x, y = torch.from_numpy(x).to(device), torch.from_numpy(y).to(device)
             sync = (not ddp) or micro == tc.grad_accum - 1
             with nullcontext() if sync else model.no_sync():
@@ -425,8 +465,13 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
             now = time.time()
             tps = tokens_per_step * tc.log_every / max(now - t_last, 1e-9)
             t_last = now
-            rec = {"step": step, "loss": round(loss_acc, 4), "lr": lr,
-                   "gnorm": round(float(gnorm), 3), "tok_s": int(tps)}
+            rec = {
+                "step": step,
+                "loss": round(loss_acc, 4),
+                "lr": lr,
+                "gnorm": round(float(gnorm), 3),
+                "tok_s": int(tps),
+            }
             print(json.dumps(rec))
             log.write(json.dumps(rec) + "\n")
             log.flush()
@@ -438,8 +483,9 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
             log.flush()
             if last_val < best_val:
                 best_val = last_val
-                save_checkpoint(out / "best.pt", raw_model, None, None, step, mcfg, tc, {"val_loss": last_val},
-                                half_weights=True)
+                save_checkpoint(
+                    out / "best.pt", raw_model, None, None, step, mcfg, tc, {"val_loss": last_val}, half_weights=True
+                )
         if ddp and val_loader is not None and step % tc.eval_every == 0:
             # barrier WAJIB dijalankan semua rank — bukan hanya master. Kalau hanya
             # rank 0 yang manggil, rank lain lanjut ke all-reduce/exit dan rank 0
@@ -476,8 +522,9 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
         log.flush()
         if math.isfinite(last_val) and last_val < best_val:
             best_val = last_val
-            save_checkpoint(out / "best.pt", raw_model, None, None, step, mcfg, tc, {"val_loss": last_val},
-                            half_weights=True)
+            save_checkpoint(
+                out / "best.pt", raw_model, None, None, step, mcfg, tc, {"val_loss": last_val}, half_weights=True
+            )
     if ddp and stop_reason != "nan":
         # sinkronkan semua rank setelah eval final rank 0, sebelum _save() & exit.
         # Dijalankan semua rank (di luar blok master) — lihat catatan barrier di loop.
@@ -492,8 +539,14 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
         log.close()
     if ddp:
         dist.destroy_process_group()
-    summary = {"step": step, "stop": stop_reason, "val_loss": last_val, "best_val": best_val,
-               "minutes": round((time.time() - t0) / 60, 2), "params": raw_model.num_params()}
+    summary = {
+        "step": step,
+        "stop": stop_reason,
+        "val_loss": last_val,
+        "best_val": best_val,
+        "minutes": round((time.time() - t0) / 60, 2),
+        "params": raw_model.num_params(),
+    }
     if not math.isfinite(summary["best_val"]):
         summary["best_val"] = None
     if master:
