@@ -77,6 +77,21 @@ def test_sh_rc_returns_code_without_raising():
     assert sh_rc("exit 3") == 3  # sebelum fix: CalledProcessError
 
 
+def test_ablation_config_gets_per_run_ckpt_repo():
+    """T (a1 no-op, 6 Des 2026): config ablation wajib derive repo ckpt sendiri.
+
+    Kalau semua run memakai repo ckpt bersama, run berikutnya resume ckpt run
+    sebelumnya dan no-op ("pretraining sudah selesai di step N").
+    """
+    assert '_m_ckpt = re.match(r"kawi-' in src, \
+        "run.py harus derive repo ckpt per ablation dari nama config"
+    # urutan: derive harus terjadi sebelum create_repo (repo dibuat sesuai derive)
+    derive_idx = src.index('_m_ckpt = re.match(')
+    create_idx = src.index("api.create_repo(CKPT_REPO")
+    assert derive_idx < create_idx, "derive repo ckpt ablation harus sebelum create_repo"
+    assert "KawiLM/kawi-20m-ckpt-" in src, "prefix repo ckpt ablation harus konsisten"
+
+
 # --- kaggle/prepare/run.py: kegagalan unduhan tokenizer & STAGE=tokenizer ---
 
 import re  # noqa: E402

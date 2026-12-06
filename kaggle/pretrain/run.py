@@ -7,7 +7,7 @@
 REF = "main"  # KAWI_REF
 CONFIG = "configs/kawi-100m.yaml"  # KAWI_CONFIG
 DATA_REPO = "KawiLM/kawi-corpus"  # KAWI_DATA_REPO
-CKPT_REPO = "KawiLM/kawi-100m-ckpt"  # KAWI_CKPT_REPO
+CKPT_REPO = "KawiLM/kawi-100m-ckpt"  # KAWI_CKPT_REPO (default; ablation di-derive di bawah)
 UPLOAD_EVERY_MIN = 60
 
 import os
@@ -17,6 +17,15 @@ import subprocess
 import sys
 
 TMP = "/kaggle/tmp" if os.path.isdir("/kaggle/tmp") else "/tmp"
+
+# Pitfall: repo ckpt bersama membuat run berikutnya resume ckpt run sebelumnya dan
+# no-op ("pretraining sudah selesai di step N; tidak ada yang dijalankan" — terjadi
+# pada a1, 6 Des 2026). Setiap ablation punya repo ckpt sendiri, derive dari nama
+# config (mis. configs/ablation/kawi-20m-a1-id10.yaml -> KawiLM/kawi-20m-ckpt-a1).
+_m_ckpt = re.match(r"kawi-\d+m-(a\d+)", Path(CONFIG).stem)
+if _m_ckpt:
+    CKPT_REPO = f"KawiLM/kawi-20m-ckpt-{_m_ckpt.group(1)}"
+    print("CKPT_REPO (ablation):", CKPT_REPO, flush=True)
 
 
 def sh(cmd: str) -> None:
