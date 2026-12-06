@@ -56,6 +56,16 @@ Gate: the final recipe is chosen based on bpb per source, recorded in `docs/expe
 
 ## F3. Kawi-100M base
 
+Gates (all measured at 20M before locking the recipe):
+
+- [ ] FIM gate: 0 vs 0.5 on code shards (bpb L2R on `py` must not regress)
+- [ ] Annealing gate: final 10% of steps on educational data (`anneal_frac`/`anneal_mix`, implemented in train.py)
+- [~] Seq-length gate (a4-seq2048): 20M at 1024 vs 2048, identical token budget (~0.79B), config ready `configs/ablation/kawi-20m-a4-seq2048.yaml` — dispatch pending
+- [ ] Measure `tok_s` in the first session, recompute the weekly estimate
+
+Decision rule: 100M uses 2048 by default; 4096 only if the seq gate shows a clear bpb gain
+on py/code AND T4 throughput holds. 20M is too small to exploit 4096 well — do not jump.
+
 - [ ] Pretraining 10,000 steps (~5.2 billion tokens), 2 Kaggle sessions per week
 - [ ] Measure `tok_s` in the first session, recompute the weekly estimate
 - [ ] Eval every session: bpb per source, HumanEval & MBPP pass@1, engineering MMLU
