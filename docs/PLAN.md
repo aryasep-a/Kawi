@@ -44,8 +44,10 @@ Karakter Kawi sebagai engineer:
   evaluasi `eval/results/`).
 - **F1 Data & tokenizer: selesai.** (corpus rilis di HF, 11,73B token) Persetujuan Terms of Use StarCoderData di Hugging Face
   adalah gerbang pertamanya.
-- **F2-F4 Ablasi, base, dan instruct: tahap jangka menengah.** Dimulai setelah gerbang F1
-  lolos, berhenti di Kawi-100M-Instruct.
+- **F2 Ablasi: selesai.** a0-a3 (terbaik a3 tech25%, val loss 2.8965); keputusan final mix
+  100M ditunda ke F3 setelah FIM + annealing gate.
+- **F3-F7 (recipe → 100M → SFT partner → align → deploy): tahap jangka menengah.**
+  Rencana lengkap per fase ada di §9.1.
 
 
 ## 2. Visi
@@ -198,6 +200,32 @@ komputasi lebih banyak. Karena itu Kawi dibangun sebagai **tangga model**:
 Jalur hibah yang realistis: [TPU Research Cloud](https://sites.research.google/trc/about/) dari
 Google memberi akses Cloud TPU gratis untuk peneliti yang mau membagikan hasil risetnya secara
 terbuka. Rilis Kawi-100M yang terdokumentasi rapi adalah portofolio untuk mendaftar.
+
+### 9.1 Rencana F3–F7: menuju "partner ngoding" (2026-12-07)
+
+Tujuan akhir bukan chatbot: Kawi adalah **partner ngoding** — temen diskusi teknis,
+debugging partner, brainstorm ide, review kode sederhana, planning project. Gaya: santai,
+nyambung, bukan mesin kaku dan bukan jawaban template. Strategi inti: **base model = otot
+teknis (en-dominan, kode 45%)**, **SFT = kepribadian partner (id+en casual)**. Konsistensi
+corpus di awal tetap benar; bahasa Indonesia dan vibe masuk lewat SFT, bukan pretraining.
+
+| Fase | Isi | Gerbang lolos | Durasi |
+|---|---|---|---|
+| F3 recipe | FIM gate 0 vs 0.5 (bpb `py` L2R tidak memburuk); annealing 10% akhir; ukur `tok_s` di sesi Kaggle pertama (estimasi mingguan 100M belum final tanpa ini); keputusan final mix (kandidat: a3 tech25%) | resep terkunci | 1-2 minggu |
+| F4 pretrain kawi-100M | ~5,2 miliar token, 10k step, 2 sesi Kaggle/minggu, checkpoint per sesi + auto-resume | bpb turun stabil semua sumber; HumanEval/MBPP >= target §9 | 4-8 minggu |
+| F5 SFT partner | 50-150 juta token: (a) dialog buatan sendiri min. 1-2k percakapan berkualitas (debugging, diskusi desain, curhat project — gaya yang diinginkan pemilik), (b) percakapan dev publik berlisensi (StackOverflow CC BY-SA, GitHub issues repo MIT/Apache) diformat jadi dialog, (c) koreksi support-kawi, (d) multi-turn dengan kode di tengah obrolan. Rasio awal: 50% code-assist EN, 25% casual partner (id+en), 25% penjelasan konsep | rubrik vibe (tidak kaku, nyambung, tidak template) lolos uji pemilik + 2-3 penilai; tidak ada kemunduran bpb berarti | 3-4 minggu |
+| F6 align DPO-lite | Pasangan preferensi dinilai pemilik sendiri (legal: tanpa API/distillation) + koreksi support-kawi + pengalaman pakai sehari-hari | jawaban terpilih konsisten menang >80% pada set evaluasi internal | 2 minggu |
+| F7 deploy & hidup bersama | GGUF Q4 (±60-80MB) via llama.cpp: laptop i3/16GB (±5-15 tok/s) dan HP 8GB (Termux, lambat tapi jalan); integrasi demo arya-site (numpy 20M → GGUF 100M); **pakai Kawi sehari-hari** — tiap jawaban jelek = pasangan DPO baru | semua permukaan (laptop, HP, web) jalan; loop data hidup | 1 minggu |
+
+Aturan yang tidak berubah: no distillation, no third-party model API, no pretrained weights —
+data SFT hanya tulisan sendiri, teks publik berlisensi, dan interaksi sendiri.
+
+Yang tidak dilakukan: SFT sebelum base 100M lolos gate (SFT di base lemah = buang data);
+melompat ke 1B (350M dengan data bagus > 1B setengah hati); membeli dataset SFT jadi
+(melanggar aturan dan vibe-nya generik).
+
+Setelah F7: kawi-300M (konteks 4-8k, antar-file), tool use sederhana (baca file, run test),
+long context — jalan panjang menuju §8.
 
 ## 10. Strategi teknis
 
