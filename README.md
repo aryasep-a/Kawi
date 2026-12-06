@@ -4,8 +4,8 @@ A from-scratch, bilingual (Indonesian–English) language model — in pretraini
 
 Status (2026-12-06): corpus **F1 released** on Hugging Face (11,729,405,914 tokens, 12 shards,
 verifiable per-source gates — [KawiLM/kawi-corpus](https://huggingface.co/datasets/KawiLM/kawi-corpus)).
-**F2 data-mix ablations** at 20M params are running: a0 (baseline), a1 (id 10%) and a2 (id 25%)
-are complete, a3 (tech 25%) in progress; results and the data-mix decision are documented in
+**F2 data-mix ablations** at 20M params are **complete** (a0 baseline, a1 id 10%, a2 id 25%,
+a3 tech 25% — best val loss 2.8965); results and the data-mix decision are documented in
 [docs/experiments/f2-ablation.md](docs/experiments/f2-ablation.md). Next: F3 recipe, then
 pretraining **kawi-100m**.
 
