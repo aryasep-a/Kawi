@@ -11,7 +11,7 @@ on:
       part:
         description: "Bagian korpus"
         type: choice
-        options: [py-p00, py-p01, code-p00, code-p01, git-p00, tech-p00, tech-p01, en-p00, en-p01, id-p00, id-p01, id-p02]
+        options: [py-p00, py-p01, code-p00, code-p01, pynf-p00, codenf-p00, git-p00, tech-p00, tech-p01, en-p00, en-p01, id-p00, id-p01, id-p02]
         default: py-p00
       stage:
         description: "Tahap: tokenizer saja, atau prepare penuh"

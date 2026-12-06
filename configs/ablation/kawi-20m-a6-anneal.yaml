@@ -1,0 +1,36 @@
+# Kawi-20M ablation a6-anneal: gate E2 (annealing 10% akhir dengan data edukatif).
+# Identik dengan a0, plus 10% langkah terakhir (step 2700+) loader train dialihkan ke
+# anneal_mix (en edukatif 70% + py edukatif 30%) sambil LR cosine tetap turun.
+# Val loader TIDAK berubah (mix default) agar sebanding dengan a0-a3.
+# Gate: val_loss akhir < a0 2.9755, tanpa kenaikan bpb id/tech yang berarti.
+model:
+  vocab_size: auto
+  dim: 384
+  n_layers: 6
+  n_heads: 6
+  n_kv_heads: 2
+  ffn_dim: 1024
+  max_seq_len: 1024
+  tie_embeddings: true
+train:
+  mode: pretrain
+  data_dir: data/processed/pretrain
+  tokenizer: artifacts/tokenizer
+  out_dir: artifacts/kawi-20m-a6-anneal
+  micro_batch: 16
+  grad_accum: 8
+  max_steps: 3000
+  lr: 1.0e-3
+  min_lr: 1.0e-4
+  warmup_steps: 200
+  weight_decay: 0.1
+  eval_every: 250
+  eval_tokens: 1000000
+  save_every: 250
+  log_every: 10
+  max_minutes: 650
+  mix: {py: 0.18, code: 0.20, git: 0.07, tech: 0.15, en: 0.25, id: 0.15}
+  anneal_frac: 0.1
+  anneal_mix: {en: 0.7, py: 0.3}
+gate:
+  bpb_min_gain: 0.0

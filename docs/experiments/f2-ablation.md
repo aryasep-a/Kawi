@@ -22,11 +22,17 @@ Log eksperimen F2. Satu file per run; keputusan resep 100M ditulis di bagian
 
 ## Eksperimen lanjutan (butuh kerja tambahan, jadwal setelah a0–a3)
 
-- **FIM 0 vs 0.5**: FIM di-bake saat `prepare` (`shards.py: fim_rate`), jadi butuh
-  shard py/code tambahan dengan `fim_rate: 0` (2 sesi Kaggle prepare) sebelum bisa
-  di-ablate. Gate: bpb `py` (left-to-right) tidak boleh memburuk dengan FIM 0.5.
-- **Annealing 10% akhir dengan data edukatif**: butuh dukungan fase anneal di
-  `train.py` (ganti mix pada fase akhir). Belum diimplementasi.
+- **FIM 0 vs 0.5** (a5-fim0, 2026-12-07): varian `pynf-p00`/`codenf-p00` (fim_rate 0,
+  sumber & meta_rate sama dengan py-p00/code-p00) ditambahkan ke katalog; dispatch:
+  2 sesi prepare-data (part `pynf-p00`, `codenf-p00`) lalu pretrain config
+  `configs/ablation/kawi-20m-a5-fim0.yaml`. Gate: bpb `pynf` L2R vs a0 py 0.8090 —
+  jika FIM 0.5 memburukkan L2R, FIM dipindah ke fase SFT untuk kawi-100m.
+  Catatan: bpb pynf dibandingkan lintas run dengan set val berbeda (fim0 vs fim0.5) —
+  beda distribusi dokumen ikut masuk angka, jadi interpretasi perlu hati-hati.
+- **Annealing 10% akhir** (a6-anneal, 2026-12-07): dukungan `anneal_frac`/`anneal_mix`
+  di `train.py` sudah ada (6 test). Config `kawi-20m-a6-anneal.yaml` siap (anneal_mix
+  en 70% + py 30%, step 2700+). Gate: val_loss akhir < a0 2.9755 tanpa kenaikan bpb
+  id/tech berarti. Tidak butuh prepare baru — langsung dispatch pretrain.
 - **Vocab size**: tertunda; tokenizer 32k sudah rilis, ganti ukuran = ganti tokenizer.
 
 ## Keputusan

@@ -96,6 +96,13 @@ PARTS: dict[str, Part] = {
                      meta_rate=0.5),
     "code-p01": Part("code", [_scd(lang, 1) for lang in CODE_LANGS], max_tokens=1_200_000_000, fim_rate=0.5,
                      meta_rate=0.5),
+    # --- Varian FIM-0 (ablation a5, gate E1): sumber SAMA dengan py-p00/code-p00 tapi tanpa FIM.
+    # Nama sumber beda ("pynf"/"codenf") supaya mix pretrain bisa memilih varian ini dan
+    # shard-nya bisa di-upload berdampingan di kawi-corpus tanpa menimpa varian 0.5.
+    "pynf-p00": Part("code", [Source(PY_EDU, [f"data/train-{i:05d}-of-00125.parquet" for i in range(0, 40)], 3)],
+                     max_tokens=1_200_000_000, fim_rate=0.0, meta_rate=0.5),
+    "codenf-p00": Part("code", [_scd(lang, 0) for lang in CODE_LANGS], max_tokens=1_200_000_000,
+                       fim_rate=0.0, meta_rate=0.5),
     # --- commit, issue, notebook (mix 7%): bahan belajar review, debugging, dan penjelasan ---
     "git-p00": Part("code", [_scd("git-commits-cleaned", 0), _scd("github-issues-filtered-structured", 0),
                              _scd("jupyter-scripts-dedup-filtered", 0)], max_tokens=600_000_000),
