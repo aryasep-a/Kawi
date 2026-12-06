@@ -14,7 +14,7 @@ train:
   tokenizer: artifacts/tokenizer
   out_dir: artifacts/kawi-20m-a1
   micro_batch: 16
-  grad_accum: 8           # Kaggle 2x T4: 16 x 1024 x 8 x 2 GPU = 262.144 token/step
+  grad_accum: 8           # Kaggle 2x T4: 16 x 1024 x 8 x 2 GPU = 262.144 token/step (run asli a0/a1)
   max_steps: 3000
   lr: 1.0e-3
   min_lr: 1.0e-4

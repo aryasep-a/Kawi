@@ -197,7 +197,7 @@ def stream_part(name: str) -> Iterator[dict]:
 def tokenizer_sample(n_docs: int = 500_000, max_chars: int = 10_000, seed: int = 0) -> Iterator[str]:
     """Sampel untuk melatih tokenizer: ~45% kode, ~10% tanya-jawab teknik, ~17% Inggris, ~28% Indonesia.
 
-    Porsi Indonesia sengaja di atas porsinya di pretraining (20%) supaya kata Indonesia tetap
+    Porsi Indonesia sengaja di atas porsinya di pretraining (15%) supaya kata Indonesia tetap
     mendapat token utuh dan tidak terpecah jadi banyak potongan.
     """
     from kawi.data.clean import normalize_text

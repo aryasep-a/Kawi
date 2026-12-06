@@ -17,7 +17,7 @@ ecosystem (transformers, llama.cpp, Ollama, vLLM) with no special code.
 
 ## Tokenizer
 
-Byte-level BPE (GPT-2 pre-tokenizer), 32,000 tokens, trained from 500 thousand mixed documents
+Byte-level BPE (GPT-2 pre-tokenizer), 32,000 tokens, trained from 120 thousand mixed documents (tokenizer_sample 2x 60k)
 (~45% code from the `py`/`code`/`git` parts, ~10% technical Q&A, ~17% English, ~28% Indonesian). Code-mode normalization
 does not touch indentation, so BPE learns tokens for blocks of spaces/tabs. Special tokens have fixed IDs
 and exist from the start of pretraining so later phases never need to change the vocab:

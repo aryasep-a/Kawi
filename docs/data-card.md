@@ -37,7 +37,7 @@ Total dokumen terdekontaminasi: 12.030.272 (dari 12,99 juta dokumen input).
 | en-p01 | 911.730 | 911.360 | 369 |
 | git-p00 | 346.020 | 315.392 | 769 |
 | tech-p00 | 1.130.596 | 1.127.424 | 1.700 |
-| tech-p01 | 1.129.000 | 1.329.152 | 1.320 |
+| tech-p01 | 1.331.632 | 1.329.152 | 1.320 |
 | id-p00 | 702.443 | 588.128 | — (tanpa dekontaminasi benchmark, murni Wikipedia/FineWeb-2) |
 | id-p01 | 1.212.416 | 1.212.416 | — |
 | id-p02 | 1.221.000 | 1.220.608 | — |

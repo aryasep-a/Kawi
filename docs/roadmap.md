@@ -46,10 +46,10 @@ gated read access is verified. The remaining cost is session time: each part is 
 
 ## F2. Kawi-20M ablation
 
-- [ ] 20M baseline with the default mix
+- [x] 20M baseline with the default mix (a0: val loss 2.9755)
 - [ ] FIM 0 vs 0.5 (left-to-right bpb on `py` must not get worse)
-- [ ] Indonesian share 10% / 15% / 25%
-- [ ] `tech` share 10% / 15% / 25% (impact on `py` and `tech` bpb)
+- [x] Indonesian share 10% / 15% / 25% (a1 2.9623 best, a2 3.0746; keep id 15% for 100M)
+- [~] `tech` share 10% / 15% / 25% (a3 running)
 - [ ] Final 10% annealing with educational data vs without
 
 Gate: the final recipe is chosen based on bpb per source, recorded in `docs/experiments/`.
