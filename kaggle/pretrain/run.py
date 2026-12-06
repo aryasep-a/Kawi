@@ -110,10 +110,19 @@ def load_summary(path, required=("step",), numeric=("step",)):
 
 api.create_repo(CKPT_REPO, private=True, exist_ok=True)
 data = Path(TMP) / "data"
-snapshot_download(DATA_REPO, repo_type="dataset", local_dir=data,
-                  allow_patterns=["tokenizer/*", "shards/*", "eval/golden.jsonl"])
-
 cfg = yaml.safe_load(open(CONFIG))
+# AUD-019: filter unduhan shard di-derive dari mix config, bukan hardcoded "shards/*" —
+# ablation yang hanya butuh sebagian sumber tidak mengunduh seluruh korpus.
+mix = cfg["train"].get("mix") or {}
+patterns = ["tokenizer/*", "eval/golden.jsonl"]
+if mix:
+    # nama shard: train_<sumber>-pNN_NNNN.bin -> glob per sumber mencakup train+val semua part
+    patterns += [f"shards/*{s}-*" for s, w in mix.items() if w > 0]
+else:
+    patterns.append("shards/*")
+snapshot_download(DATA_REPO, repo_type="dataset", local_dir=data,
+                  allow_patterns=patterns)
+
 out = Path(cfg["train"]["out_dir"])
 out.mkdir(parents=True, exist_ok=True)
 files = {f for f in api.list_repo_files(CKPT_REPO)}

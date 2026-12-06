@@ -85,7 +85,10 @@ def test_sft_from_pretrained(tmp_path, shard_dir, tokenizer_dir):
     s = train(m2, t2)
     assert s["step"] == 30
     log = [json.loads(line) for line in (tmp_path / "sft" / "log.jsonl").read_text().splitlines()]
-    assert log[-1]["loss"] < log[0]["loss"]
+    # SFT kini juga menghasilkan catatan val_loss (AUD-002); bandingkan loss training saja
+    tr = [r for r in log if "loss" in r]
+    assert tr[-1]["loss"] < tr[0]["loss"]
+    assert any("val_loss" in r for r in log), "SFT harus mengevaluasi pada split val"
     out = tmp_path / "golden.json"
     golden = tmp_path / "g.jsonl"
     golden.write_text(json.dumps({"id": "g1", "category": "qa", "prompt": "Apa yang dibaca anak?"}) + "\n")

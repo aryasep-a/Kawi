@@ -84,6 +84,8 @@ def main() -> None:
     p.add_argument("--stage", choices=["base", "instruct"], required=True)
     p.add_argument("--version", required=True)
     p.add_argument("--data-repo", default="KawiLM/kawi-corpus")
+    p.add_argument("--repo", default=None,
+                   help="repo HF model tujuan; default dari stage (KawiLM/kawi-100m[-instruct])")
     p.add_argument("--license", default="apache-2.0")
     p.add_argument("--out", required=True)
     a = p.parse_args()
@@ -105,7 +107,8 @@ def main() -> None:
         if k != "per_category" and v is not None:
             rows.append(f"| golden {k} | {v} |")
     base = a.stage == "base"
-    repo = "KawiLM/kawi-100m" if base else "KawiLM/kawi-100m-instruct"
+    # AUD-019: repo model tidak lagi hardcoded — bisa dioverride via --repo
+    repo = a.repo or ("KawiLM/kawi-100m" if base else "KawiLM/kawi-100m-instruct")
     usage = (
         'ids = tok("def fibonacci(n):\\n    \\"\\"\\"Bilangan Fibonacci ke-n.\\"\\"\\"\\n", return_tensors="pt")\n'
         "print(tok.decode(model.generate(**ids, max_new_tokens=64)[0]))"

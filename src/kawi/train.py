@@ -50,9 +50,42 @@ class TrainConfig:
     dtype: str = "auto"  # auto | float32 | float16 | bfloat16
     compile: bool = False
     seed: int = 1337
+    # Porsi contoh SFT yang dipegang untuk validasi (0 = tanpa split val, perilaku lama).
+    # Contoh setiap stride ke-i masuk val (deterministik urutan file), sisanya train.
+    sft_val_frac: float = 0.05
     # campuran sumber data pretraining, mis. {"code": 0.5, "en": 0.3, "id": 0.2}; kosong = sebanding token
     mix: dict = field(default_factory=dict)
     extra: dict = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.mode not in ("pretrain", "sft"):
+            raise ValueError(f"mode tidak dikenal: {self.mode}")
+        if self.micro_batch < 1 or self.grad_accum < 1:
+            raise ValueError(f"micro_batch dan grad_accum harus >= 1 (dapat {self.micro_batch}, {self.grad_accum})")
+        if self.max_steps < 1:
+            raise ValueError(f"max_steps harus >= 1 (dapat {self.max_steps})")
+        if self.lr <= 0:
+            raise ValueError(f"lr harus > 0 (dapat {self.lr})")
+        if not 0 <= self.min_lr <= self.lr:
+            raise ValueError(f"min_lr ({self.min_lr}) harus di antara 0 dan lr ({self.lr})")
+        if self.warmup_steps < 0:
+            raise ValueError(f"warmup_steps harus >= 0 (dapat {self.warmup_steps})")
+        if self.weight_decay < 0:
+            raise ValueError(f"weight_decay harus >= 0 (dapat {self.weight_decay})")
+        if self.grad_clip <= 0:
+            raise ValueError(f"grad_clip harus > 0 (dapat {self.grad_clip})")
+        if self.eval_every < 1 or self.save_every < 1 or self.log_every < 1:
+            raise ValueError("eval_every, save_every, dan log_every harus >= 1")
+        if self.eval_tokens < 1:
+            raise ValueError(f"eval_tokens harus >= 1 (dapat {self.eval_tokens})")
+        if self.max_minutes < 0:
+            raise ValueError(f"max_minutes harus >= 0 (dapat {self.max_minutes})")
+        if not 0 <= self.sft_val_frac < 1:
+            raise ValueError(f"sft_val_frac harus di antara 0 (inklusif) dan 1 (eksklusif); dapat {self.sft_val_frac}")
+        if self.dtype not in ("auto", "float32", "float16", "bfloat16"):
+            raise ValueError(f"dtype tidak dikenal: {self.dtype}")
+        if self.mode == "sft" and not self.sft_path:
+            raise ValueError("mode sft butuh sft_path (jsonl {messages:[...]})")
 
 
 def load_config(path: str | Path) -> tuple[KawiConfig, TrainConfig]:
@@ -155,33 +188,57 @@ def _dtype(name: str, device: str) -> torch.dtype:
 
 
 class SFTLoader:
-    """Batch SFT: contoh di-pad ke panjang terpanjang dalam batch, label -100 di luar jawaban."""
+    """Batch SFT: contoh di-pad ke panjang terpanjang dalam batch, label -100 di luar jawaban.
 
-    def __init__(self, path: str, tokenizer, seq_len: int, seed: int = 0) -> None:
+    AUD-002: `val_frac > 0` memegang `val_frac` contoh (setiap stride ke-i, deterministik
+    urutan file) untuk validasi — loader dengan `val_split=True` hanya berisi contoh val,
+    loader biasa hanya contoh train, sehingga SFT tidak mengevaluasi pada data latih.
+    """
+
+    def __init__(self, path: str, tokenizer, seq_len: int, seed: int = 0, val_frac: float = 0.0,
+                 val_split: bool = False) -> None:
         from kawi.data.clean import to_messages
         from kawi.io import read_jsonl
 
-        self.items = []
+        all_items = []
         for r in read_jsonl(path):
             ids, labels = tokenizer.encode_chat(to_messages(r))
             ids, labels = ids[: seq_len + 1], labels[: seq_len + 1]
             if any(t != -100 for t in labels[1:]):
-                self.items.append((ids, labels))
+                all_items.append((ids, labels))
+        if val_frac > 0:
+            stride = max(1, round(1 / val_frac))
+            val_i = set(range(stride - 1, len(all_items), stride))
+            keep = val_i if val_split else set(range(len(all_items))) - val_i
+            all_items = [it for i, it in enumerate(all_items) if i in keep]
+        self.items = all_items
         if not self.items:
             raise ValueError(f"tidak ada contoh SFT valid di {path}")
         self.rng = np.random.default_rng(seed)
 
-    def batch(self, batch_size: int):
-        idx = self.rng.integers(0, len(self.items), size=batch_size)
-        L = max(len(self.items[i][0]) for i in idx) - 1
-        x = np.zeros((batch_size, L), dtype=np.int64)
-        y = np.full((batch_size, L), -100, dtype=np.int64)
-        for b, i in enumerate(idx):
-            ids, labels = self.items[i]
+    def _pad(self, items: list[tuple]) -> tuple[np.ndarray, np.ndarray]:
+        L = max(len(ids) for ids, _ in items) - 1
+        x = np.zeros((len(items), L), dtype=np.int64)
+        y = np.full((len(items), L), -100, dtype=np.int64)
+        for b, (ids, labels) in enumerate(items):
             n = len(ids) - 1
             x[b, :n] = ids[:-1]
             y[b, :n] = labels[1:]
         return x, y
+
+    def batch(self, batch_size: int):
+        idx = self.rng.integers(0, len(self.items), size=batch_size)
+        return self._pad([self.items[i] for i in idx])
+
+    def sequential(self, batch_size: int, max_tokens: int | None = None):
+        """Iterasi berurutan deterministik untuk evaluasi (anggaran dalam token)."""
+        used = 0
+        for i in range(0, len(self.items), batch_size):
+            chunk = self.items[i : i + batch_size]
+            if max_tokens is not None and used >= max_tokens:
+                return
+            yield self._pad(chunk)
+            used += sum(len(ids) - 1 for ids, _ in chunk)
 
 
 def save_checkpoint(path: Path, model, optimizer, scaler, step: int, mcfg: KawiConfig, tcfg: TrainConfig, extra=None,
@@ -315,8 +372,13 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
         from kawi.tokenizer import KawiTokenizer
 
         tok = KawiTokenizer(tc.tokenizer)
-        train_loader = SFTLoader(tc.sft_path, tok, mcfg.max_seq_len, seed=tc.seed + rank + step)
+        train_loader = SFTLoader(tc.sft_path, tok, mcfg.max_seq_len, seed=tc.seed + rank + step,
+                                 val_frac=tc.sft_val_frac)
         val_loader = None
+        if tc.sft_val_frac > 0:
+            vl = SFTLoader(tc.sft_path, tok, mcfg.max_seq_len, seed=0, val_frac=tc.sft_val_frac, val_split=True)
+            if vl.items:
+                val_loader = vl
     else:
         raise ValueError(f"mode tidak dikenal: {tc.mode}")
 

@@ -93,6 +93,7 @@ class ShardWriter:
         self.split, self.shard_tokens = split, shard_tokens
         self.buf: list[np.ndarray] = []
         self.buf_len = 0
+        self.doc_bytes: list[int] = []
         self.n_shards = 0
         self.tokens = 0
         self.bytes = 0
@@ -101,11 +102,29 @@ class ShardWriter:
     def add(self, ids: list[int], n_bytes: int) -> None:
         self.buf.append(np.asarray(ids, dtype=np.uint16))
         self.buf_len += len(ids)
+        self.doc_bytes.append(n_bytes)
         self.tokens += len(ids)
         self.bytes += n_bytes
         self.docs += 1
         if self.buf_len >= self.shard_tokens:
             self.flush()
+
+    def truncate(self, max_tokens: int) -> int:
+        """Buang dokumen paling akhir hingga tokens <= max_tokens (AUD-014).
+
+        Token yang sudah di-flush ke shard tidak bisa dipulihkan, tapi overshoot budget
+        selalu berada di buffer (satu batch < shard_tokens), jadi pemangkasan cukup.
+        Kembalikan jumlah dokumen yang dibuang.
+        """
+        dropped = 0
+        while self.buf and self.tokens > max_tokens:
+            arr = self.buf.pop()
+            self.buf_len -= len(arr)
+            self.tokens -= len(arr)
+            self.bytes -= self.doc_bytes.pop()
+            self.docs -= 1
+            dropped += 1
+        return dropped
 
     def flush(self) -> None:
         if not self.buf_len:
@@ -216,6 +235,9 @@ def build_shards(
                 stats["berhenti"] = "time_guard"
                 break
     _flush_batch()
+    if max_tokens and writers["train"].tokens > max_tokens:
+        # Enforce budget: batch terakhir boleh melewati batas, pangkas dokumen terakhir
+        stats["dokumen_dibuang"] = writers["train"].truncate(max_tokens)
     for w in writers.values():
         w.flush()
     fallback = False

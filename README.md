@@ -1,6 +1,13 @@
 # Kawi
 
-I'm building a pipeline to train a language model from scratch; pretraining has not started yet.
+A from-scratch, bilingual (Indonesian–English) language model — in pretraining.
+
+Status (2026-12-06): corpus **F1 released** on Hugging Face (11,729,405,914 tokens, 12 shards,
+verifiable per-source gates — [KawiLM/kawi-corpus](https://huggingface.co/datasets/KawiLM/kawi-corpus)).
+**F2 data-mix ablations** at 20M params are running: a0 (baseline), a1 (id 10%) and a2 (id 25%)
+are complete, a3 (tech 25%) in progress; results and the data-mix decision are documented in
+[docs/experiments/f2-ablation.md](docs/experiments/f2-ablation.md). Next: F3 recipe, then
+pretraining **kawi-100m**.
 
 Want to try it quickly? You need Python 3.10+ and torch (see Usage):
 
@@ -29,8 +36,9 @@ Working:
 
 Not yet:
 
-- Pretraining has not started; no model checkpoints released.
-- F0 (foundations) is done and audited; the active phase is now F1 (data & tokenizer).
+- The 100M base model (current checkpoints are 20M-param ablation runs; the
+  F2 ablation checkpoints live in private Hugging Face repos until F2 closes).
+- SFT fine-tuning and release; eval gates pass before any release.
 
 ## Usage
 

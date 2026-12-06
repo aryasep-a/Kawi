@@ -1,4 +1,4 @@
-"""Test regresi hasil audit eksternal (AUD-011, 012, 013, 015, 006, 007, 008, 010, 017)."""
+"""Test regresi hasil audit eksternal (AUD-011, 012, 013, 015, 006, 007, 008, 010, 017, 002, 009, 014, 018, 019)."""
 import json
 from pathlib import Path
 
@@ -105,3 +105,146 @@ def test_autograd_backward_graf_dalam():
         y = y + 1.0
     y.backward()
     assert float(x.grad[0]) == 1.0
+
+
+def test_kv_cache_sama_dengan_forward_penuh():
+    """AUD-009: forward inkremental dengan KV cache harus identik dengan forward penuh
+    (rope offset start_pos + prefill parsial), dan RMSNorm mengikuti rumus HF (eps di dalam rsqrt)."""
+    import torch
+
+    from kawi.model import Kawi, KawiConfig
+    torch.manual_seed(0)
+    cfg = KawiConfig(vocab_size=97, dim=32, n_layers=2, n_heads=4, n_kv_heads=2, ffn_dim=64,
+                     max_seq_len=32, norm_eps=1e-6)
+    m = Kawi(cfg).eval()
+    idx = torch.randint(1, 97, (1, 10))
+    with torch.no_grad():
+        full, _ = m(idx, return_last_only=False)
+        # prefill 4 token, lalu sisanya satu per satu
+        kv = [[None, None] for _ in m.layers]
+        outs = [m(idx[:, :4], kv_caches=kv, return_last_only=False)[0]]
+        pos = 4
+        for t in range(4, 10):
+            outs.append(m(idx[:, t:t + 1], start_pos=pos, kv_caches=kv, return_last_only=False)[0])
+            pos += 1
+        inc = torch.cat(outs, dim=1)
+        assert torch.allclose(full, inc, atol=1e-5), "KV cache harus identik dengan forward penuh"
+        # prefill parsial per chunk (T > 1 dengan cache terisi) juga identik
+        kv2 = [[None, None] for _ in m.layers]
+        chunks, pos = [], 0
+        for a, b in ((0, 3), (3, 7), (7, 10)):
+            chunks.append(m(idx[:, a:b], start_pos=pos, kv_caches=kv2, return_last_only=False)[0])
+            pos = b
+        assert torch.allclose(full, torch.cat(chunks, dim=1), atol=1e-5)
+
+
+def test_sft_loader_split_train_val(tokenizer_dir):
+    """AUD-002: SFT memegang porsi contoh untuk validasi; train & val saling lepas, deterministik."""
+    import json as _json
+    from pathlib import Path
+
+    from kawi.tokenizer import KawiTokenizer
+    from kawi.train import SFTLoader
+
+    path = Path(tokenizer_dir).parent / "sft_audit.jsonl"
+    rows = [{"messages": [{"role": "user", "content": f"soal nomor {i} tentang sejarah nusantara"},
+                          {"role": "assistant", "content": f"jawaban nomor {i} dari soal sejarah nusantara"}]}
+            for i in range(40)]
+    path.write_text("\n".join(_json.dumps(r) for r in rows))
+    tok = KawiTokenizer(tokenizer_dir)
+    tr = SFTLoader(str(path), tok, seq_len=64, val_frac=0.25)
+    va = SFTLoader(str(path), tok, seq_len=64, val_frac=0.25, val_split=True)
+    assert len(va.items) == 10 and len(tr.items) == 30
+    assert len(tr.items) + len(va.items) == 40
+    assert tr.items[0] != va.items[0]  # saling lepas
+    # pembagian ulang harus deterministik (urutan file, bukan RNG)
+    tr2 = SFTLoader(str(path), tok, seq_len=64, val_frac=0.25)
+    assert tr2.items == tr.items
+    # sft_val_frac == 0 mempertahankan perilaku lama (semua contoh jadi train)
+    full = SFTLoader(str(path), tok, seq_len=64)
+    assert len(full.items) == 40
+    path.unlink()
+
+
+def test_build_shards_max_tokens_tidak_teryangka(tokenizer_dir):
+    """AUD-014: max_tokens budget per part tidak boleh dilewati walau batch terakhir melebihi."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from conftest import make_corpus  # noqa: E402
+
+    from kawi.data.shards import build_shards
+    from kawi.tokenizer import KawiTokenizer
+
+    out = Path(tokenizer_dir).parent / "shards_budget"
+    meta = build_shards(make_corpus(300), KawiTokenizer(tokenizer_dir), out, val_every=50,
+                        min_chars=50, dedup=False, batch_docs=64, max_tokens=500)
+    assert meta["train"]["tokens"] <= 500, f"budget train dilewati: {meta['train']['tokens']}"
+    assert meta["filter"].get("berhenti") == "max_tokens"
+
+
+def test_config_validasi_ditolak():
+    """AUD-018: field config tak valid harus ValueError, bukan diam-diam dipakai."""
+    import pytest
+
+    from kawi.model import KawiConfig
+    from kawi.train import TrainConfig
+
+    for bad in ({"vocab_size": 0}, {"dim": 0}, {"n_layers": -1}, {"n_heads": 0},
+                {"max_seq_len": 0}, {"ffn_dim": 0}, {"n_kv_heads": 0}):
+        with pytest.raises(ValueError):
+            KawiConfig(**bad)
+    with pytest.raises(ValueError):
+        KawiConfig(norm_eps=0.0)
+    with pytest.raises(ValueError):
+        KawiConfig(dropout=1.5)
+    with pytest.raises(ValueError):
+        KawiConfig(vocab_size=100, eos_id=500)
+    with pytest.raises(ValueError, match="mode"):
+        TrainConfig(mode="ngawur")
+    with pytest.raises(ValueError, match="lr"):
+        TrainConfig(lr=0.0)
+    with pytest.raises(ValueError, match="min_lr"):
+        TrainConfig(min_lr=1.0)
+    with pytest.raises(ValueError, match="micro_batch"):
+        TrainConfig(micro_batch=0)
+    with pytest.raises(ValueError, match="sft"):
+        TrainConfig(mode="sft")  # tanpa sft_path
+    assert TrainConfig().mode == "pretrain"  # default tetap valid
+
+
+def test_model_card_repo_bisa_dioverride(tmp_path):
+    """AUD-019: repo model card tidak hardcoded -- bisa lewat --repo."""
+    import json as _json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    ev = tmp_path / "ev.json"
+    ev.write_text(_json.dumps({"meta": {"params": 1_000_000, "step": 10}}))
+    out = tmp_path / "card.md"
+    script = root / "scripts" / "model_card.py"
+    cfg = tmp_path / "cfg.yaml"
+    cfg.write_text("model:\n  vocab_size: 32000\n  n_layers: 12\n  dim: 768\n"
+                   "  n_heads: 12\n  n_kv_heads: 4\n  max_seq_len: 1024\n")
+    subprocess.run([sys.executable, str(script), "--eval", str(ev), "--config", str(cfg),
+                    "--stage", "base", "--version", "1.0", "--repo", "OrgSaya/model-lain",
+                    "--out", str(out)], check=True)
+    card = out.read_text()
+    assert "OrgSaya/model-lain" in card
+    assert "KawiLM/kawi-100m\"" not in card
+
+
+def test_kaggle_download_filter_dari_mix():
+    """AUD-019: filter unduhan shard di-derive dari mix config, bukan hardcoded shards/*."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    src = (root / "kaggle" / "pretrain" / "run.py").read_text()
+    assert "allow_patterns=patterns" in src
+    assert '"shards/*"' in src  # fallback bila mix kosong
+    # cfg harus dibaca sebelum snapshot_download agar mix tersedia
+    assert src.index("yaml.safe_load(open(CONFIG))") < src.index("snapshot_download(")
+

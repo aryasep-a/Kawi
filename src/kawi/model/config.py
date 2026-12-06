@@ -28,6 +28,16 @@ class KawiConfig:
     pad_id: int = 0
 
     def __post_init__(self) -> None:
+        for name in ("vocab_size", "dim", "n_layers", "n_heads", "n_kv_heads", "ffn_dim", "max_seq_len"):
+            if getattr(self, name) < 1:
+                raise ValueError(f"{name} harus >= 1 (dapat {getattr(self, name)})")
+        if self.norm_eps <= 0:
+            raise ValueError(f"norm_eps harus > 0 (dapat {self.norm_eps})")
+        if not 0 <= self.dropout <= 1:
+            raise ValueError(f"dropout harus di antara 0 dan 1 (dapat {self.dropout})")
+        for name in ("bos_id", "eos_id", "pad_id"):
+            if not 0 <= getattr(self, name) < self.vocab_size:
+                raise ValueError(f"{name} ({getattr(self, name)}) harus di dalam [0, vocab_size={self.vocab_size})")
         if self.dim % self.n_heads:
             raise ValueError(f"dim ({self.dim}) harus habis dibagi n_heads ({self.n_heads})")
         if self.n_heads % self.n_kv_heads:
