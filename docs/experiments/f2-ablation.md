@@ -15,10 +15,10 @@ Log eksperimen F2. Satu file per run; keputusan resep 100M ditulis di bagian
 
 | ID | Perubahan | mix (py/code/git/tech/en/id) | Status | bpb per sumber |
 |---|---|---|---|---|
-| a0 | baseline (default mix) | 0.18/0.20/0.07/0.15/0.25/0.15 | dispatched | — |
-| a1 | id 10% | 0.18/0.20/0.07/0.15/0.30/0.10 | belum | — |
-| a2 | id 25% | 0.18/0.20/0.07/0.15/0.15/0.25 | belum | — |
-| a3 | tech 25% | 0.18/0.20/0.07/0.25/0.15/0.15 | belum | — |
+| a0 | baseline (default mix) | 0.18/0.20/0.07/0.15/0.25/0.15 | ✅ selesai (2026-12-06, Kaggle) | val_loss 2.9755 · bpb 1.1283 · id 1.2767 en 1.3478 code 0.8238 git 1.0064 tech ~1.33 |
+| a1 | id 10% (en naik ke 30%) | 0.18/0.20/0.07/0.15/0.30/0.10 | ✅ selesai (2026-12-06, Kaggle) | val_loss 2.9623 (best) · bpb 1.1320 · id 1.3092 en 1.3324 code 0.8234 git 1.0050 py 0.8356 tech 1.3168 |
+| a2 | id 25% | 0.18/0.20/0.07/0.15/0.15/0.25 | ✅ selesai (2026-12-06, Colab T4) | val_loss 3.0746 · bpb 1.1618 · id 1.2744 en 1.4278 py 0.8654 git 1.0420 tech 1.3608 |
+| a3 | tech 25% | 0.18/0.20/0.07/0.25/0.15/0.15 | 🏃 running (di-dispatch user) | — |
 
 ## Eksperimen lanjutan (butuh kerja tambahan, jadwal setelah a0–a3)
 
@@ -31,4 +31,13 @@ Log eksperimen F2. Satu file per run; keputusan resep 100M ditulis di bagian
 
 ## Keputusan
 
-(belum ada — isi setelah a0–a3 selesai, berdasarkan bpb per sumber)
+**Kurva data-mix id (dari a0/a1/a2, 2026-12-06):**
+
+- id share 10% → 15% → 25% menghasilkan id bpb 1.3092 → 1.2767 → 1.2744:
+  gain dari 15% → 25% hanya **−0.002**, sementara en bpb bayar +0.081 (1.3478 → 1.4278)
+  dan overall val_loss memburuk jauh (2.9755 → 3.0746).
+- **Keputusan: pertahankan mix default (id 15%) untuk kawi-100m.** Oversampling id
+  di atas 15% tidak efisien — trade-off satu-sided. Dual tokenizer / vocab tambahan
+  adalah jalur lain untuk meningkatkan id tanpa mengorbankan en (jadwal setelah F2).
+
+(belum ada keputusan lain — a3 menunggu hasil)
