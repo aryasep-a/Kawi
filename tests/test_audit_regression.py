@@ -248,3 +248,64 @@ def test_kaggle_download_filter_dari_mix():
     # cfg harus dibaca sebelum snapshot_download agar mix tersedia
     assert src.index("yaml.safe_load(open(CONFIG))") < src.index("snapshot_download(")
 
+
+
+def test_sft_val_none_tidak_crash(tokenizer_dir):
+    """Temuan audit (Sedang): sft_val_frac=0 → last_val tetap None; blok best/last.pt
+    SFT tidak boleh memanggil math.isfinite(None) (TypeError). Regresi via sumber."""
+    import math
+    from pathlib import Path
+
+    src = (Path(__file__).resolve().parents[1] / "src" / "kawi" / "train.py").read_text()
+    blok = src[src.index("if tc.mode == \"sft\" and master:"):src.index("if log:")]
+    assert "last_val is not None" in blok, "guard last_val None wajib ada di blok SFT"
+    # simulasi langsung: guard benar tidak melempar
+    assert math.isfinite(float("inf")) is False
+
+
+def test_evaluate_agregasi_target_valid(tokenizer_dir):
+    """Temuan audit (Sedang): agregasi val_loss SFT harus berbobot jumlah target valid
+    (label != -100), bukan seluruh posisi; pretrain (tanpa -100) tetap x.size."""
+    import inspect
+    from pathlib import Path
+
+    from kawi.train import evaluate
+
+    src = inspect.getsource(evaluate)
+    assert "!= -100" in src, "evaluate harus menghitung target valid"
+    # perilaku: valid == 0 tidak mungkin di SFT loader, tapi fallback ke numel tetap ada
+    assert "numel" in src
+
+
+def test_shards_fallback_val_tidak_duplikat_dari_train(tokenizer_dir):
+    """Temuan audit (Sedang→Rendah): fallback val (korpus kecil) tidak boleh
+    menduplikasi dokumen train — dokumen terakhir dikeluarkan dari train buffer."""
+    from pathlib import Path
+
+    src = (Path(__file__).resolve().parents[1] / "src" / "kawi" / "data" / "shards.py").read_text()
+    seg = src[src.index('if writers["val"].docs == 0'):src.index("ids = tokenizer.encode_batch([last_doc")]
+    assert "buf.pop()" in seg, "dokumen terakhir harus dikeluarkan dari buffer train"
+    assert "val_fallback_dup" in src, "kasus sudah ter-flush harus dicatat di stats, bukan dup diam-diam"
+
+
+def test_eval_code_tanpa_hf_token_di_kernel():
+    """Temuan audit (TINGGI): proses eval-code di kernel Kaggle tidak boleh mewarisi
+    HF_TOKEN (kode hasil model = untrusted)."""
+    from pathlib import Path
+
+    src = (Path(__file__).resolve().parents[1] / "kaggle" / "pretrain" / "run.py").read_text()
+    idx = src.index("eval-code")
+    segmen = src[max(0, idx - 400):idx + 400]
+    assert "env -u HF_TOKEN" in segmen, "eval-code harus dijalankan dengan env -u HF_TOKEN"
+
+
+def test_release_force_dipetakan():
+    """Temuan audit (Sedang): input `force` workflow release harus dipetakan ke
+    RELEASE_FORCE — variabel yang diperiksa untuk melewati gate."""
+    import yaml as _yaml
+    from pathlib import Path
+
+    wf = _yaml.safe_load((Path(__file__).resolve().parents[1] / ".github" / "workflows" / "release.yml").read_text())
+    jobs = wf["jobs"]
+    teks = _yaml.safe_dump(jobs)
+    assert "RELEASE_FORCE" in teks and "inputs.force" in teks

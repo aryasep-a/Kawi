@@ -317,13 +317,23 @@ def load_model(path: str | Path, device: str = "cpu") -> tuple[Kawi, dict]:
 
 @torch.no_grad()
 def evaluate(model, loader, batch_size: int, max_tokens: int, device: str, ctx) -> float:
+    """Rata-rata loss per target valid.
+
+    SFT memakai label -100 di luar jawaban (model melewatinya via ignore_index);
+    bobot agregasi mengikuti jumlah target valid per batch, bukan seluruh posisi —
+    kalau tidak, batch dengan jawaban pendek/padding banyak terboboti berlebihan
+    dan val_loss (pemilihan best.pt) bias. Pretrain tidak punya -100 sehingga
+    jumlah target valid = x.size (perilaku lama tetap).
+    """
     model.eval()
     total, n = 0.0, 0
     for x, y in loader.sequential(batch_size, max_tokens):
+        y_t = torch.from_numpy(y).to(device)
         with ctx:
-            _, loss = model(torch.from_numpy(x).to(device), torch.from_numpy(y).to(device))
-        total += loss.item() * x.size
-        n += x.size
+            _, loss = model(torch.from_numpy(x).to(device), y_t)
+        valid = int((y_t != -100).sum().item()) or int(y_t.numel())
+        total += loss.item() * valid
+        n += valid
     model.train()
     return total / max(n, 1)
 
@@ -547,7 +557,9 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
         # Bobot akhir disimpan sebagai last.pt; best.pt hanya ditulis bila eval final
         # memang memecahkan rekor.
         if tc.mode == "sft" and master:
-            if math.isfinite(last_val) and last_val < best_val:
+            # Temuan audit: sft_val_frac=0 atau split val kosong → last_val tetap None;
+            # math.isfinite(None) = TypeError. Tanpa val, best.pt = bobot akhir (satu-satunya).
+            if last_val is not None and math.isfinite(last_val) and last_val < best_val:
                 save_checkpoint(out / "best.pt", raw_model, None, None, step, mcfg, tc, {}, half_weights=True)
             elif not (out / "best.pt").exists():
                 save_checkpoint(out / "best.pt", raw_model, None, None, step, mcfg, tc, {}, half_weights=True)

@@ -66,6 +66,8 @@ jobs:
               print("belum ada rilis sebelumnya:", err)
           PY
       - name: Gerbang eval
+        env:
+          RELEASE_FORCE: ${{ inputs.force == true && 'true' || 'false' }}
         run: |
           set +e
           kawi gate --candidate artifacts/ckpt/eval.json --current artifacts/current/eval.json --rules "$CONFIG" | tee gate.txt

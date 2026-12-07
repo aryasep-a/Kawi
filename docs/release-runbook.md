@@ -67,6 +67,23 @@ dari "batch 100m selesai" sampai "publik". Ikuti berurutan; jangan lompat langka
 7. **Demo web (opsional)**: ekspor bobot numpy untuk demo aryaseptian.my.id dari ckpt 100m
    (pola sama dengan a0); 100M lebih berat — uji latensi cold-start sebelum mengganti demo.
 
+## Catatan keamanan eval-code (temuan audit eksternal, 2026-12-07)
+
+Kode yang dihasilkan model saat `eval-code` adalah **kode untrusted**. Harness
+(`eval/code.py`) membatasi env, cwd, resource, dan memakai `python -I -B`, tetapi
+**tidak** mengisolasi filesystem dan jaringan sepenuhnya. Di kernel Kaggle,
+kredensial (`/kaggle/input/**/hf_token.txt`, env `HF_TOKEN`) berada di lingkungan
+yang sama. Mitigasi berlapis:
+
+1. **Diterapkan di `kaggle/pretrain/run.py`**: eval-code dijalankan dengan
+   `env -u HF_TOKEN` — token tidak ada di env proses eval.
+2. **Sisa risiko**: file token di `/kaggle/input` tetap terbaca. Mitigasi penuh:
+   jalankan `eval-code` di **kernel/step terpisah tanpa dataset kawi-creds**.
+   Untuk release gate ini bukan masalah — gate berjalan di GitHub Actions yang
+   memang tidak memakai kredensial kernel Kaggle.
+3. Jangan pernah menaruh secret lain (Kaggle token, GH PAT) di kernel yang sama
+   dengan eval-code.
+
 ## Checklist kualitas publikasi (jangan dilewati)
 
 - [ ] Model card: license apache-2.0, tabel training details, blok ATTRIBUTION lengkap

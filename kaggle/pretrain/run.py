@@ -194,7 +194,14 @@ if (out / "best.pt").exists():
     sh(f"timeout 40m kawi eval --ckpt {out}/best.pt --tokenizer {data}/tokenizer --data-dir {data}/shards "
        f"--max-tokens 2000000 --out {out}/eval.json || true")
     # pass@1 greedy; model base dievaluasi sebagai autocomplete (prompt = signature + docstring)
-    sh(f"timeout 40m kawi eval-code --ckpt {out}/best.pt --tokenizer {data}/tokenizer --tasks humaneval,mbpp "
+    # Temuan audit (TINGGI): kode hasil model = untrusted. Ia dijalankan tanpa isolasi
+    # jaringan/filesystem penuh, jadi kredensial di lingkungannya wajib dihilangkan:
+    # HF_TOKEN dihapus dari env proses eval-code (env -u). Sisa risiko: file
+    # /kaggle/input/**/hf_token.txt tetap terbaca oleh proses — mitigasi penuh
+    # (jalankan eval-code di kernel terpisah tanpa kawi-creds) ada di
+    # docs/release-runbook.md §Catatan keamanan eval-code.
+    sh("env -u HF_TOKEN timeout 40m kawi eval-code --ckpt "
+       f"{out}/best.pt --tokenizer {data}/tokenizer --tasks humaneval,mbpp "
        f"--out {out}/eval.json || true")
     sh(f"timeout 40m kawi eval-mc --ckpt {out}/best.pt --tokenizer {data}/tokenizer --tasks mmlu-eng "
        f"--out {out}/eval.json || true")

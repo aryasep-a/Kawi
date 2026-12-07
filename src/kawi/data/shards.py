@@ -110,11 +110,14 @@ class ShardWriter:
             self.flush()
 
     def truncate(self, max_tokens: int) -> int:
-        """Buang dokumen paling akhir hingga tokens <= max_tokens (AUD-014).
+        """Buang dokumen paling akhir di buffer hingga tokens <= max_tokens (AUD-014).
 
-        Token yang sudah di-flush ke shard tidak bisa dipulihkan, tapi overshoot budget
-        selalu berada di buffer (satu batch < shard_tokens), jadi pemangkasan cukup.
-        Kembalikan jumlah dokumen yang dibuang.
+        Batasan (temuan audit): token yang sudah di-flush ke shard TIDAK bisa
+        dipulihkan. Klaim lama bahwa "overshoot selalu berada di buffer" tidak
+        selalu benar — batch terakhir bisa memicu flush sebelum pemeriksaan
+        budget, sehingga batas bisa terlampaui maksimum sebesar ukuran satu
+        batch. Pemangkasan di sini hanya berlaku untuk sisa buffer; jika masih
+        melebihi budget setelah ini, pemanggil mencatatnya di stats.
         """
         dropped = 0
         while self.buf and self.tokens > max_tokens:
@@ -238,12 +241,27 @@ def build_shards(
     if max_tokens and writers["train"].tokens > max_tokens:
         # Enforce budget: batch terakhir boleh melewati batas, pangkas dokumen terakhir
         stats["dokumen_dibuang"] = writers["train"].truncate(max_tokens)
+        if writers["train"].tokens > max_tokens:
+            # Sisa overshoot sudah ter-flush ke shard dan tidak bisa dipangkas (batas
+            # terlampaui ≤ satu batch) — catat supaya tidak tersembunyi.
+            stats["budget_overshoot"] = writers["train"].tokens - max_tokens
     for w in writers.values():
         w.flush()
     fallback = False
     if writers["val"].docs == 0 and writers["train"].docs > 0:
         # Korpus terlalu kecil untuk split periodik: dokumen terakhir dipakai sebagai val
         # supaya evaluasi tetap bisa jalan (TokenLoader(val) tidak gagal karena shard kosong).
+        # Temuan audit: dokumen itu TIDAK boleh tetap di train (duplikasi → val terlalu
+        # optimistis). Di korpus kecil ia pasti masih di buffer (belum di-flush karena
+        # buf_len < shard_tokens), jadi buang dari buffer train sebelum ditulis ke val.
+        if writers["train"].buf:
+            last = writers["train"].buf.pop()
+            writers["train"].buf_len -= len(last)
+            writers["train"].tokens -= len(last)
+            writers["train"].bytes -= writers["train"].doc_bytes.pop()
+            writers["train"].docs -= 1
+        else:  # sudah ter-flush (kasus tidak diharapkan): catat, jangan di-dup secara diam-diam
+            stats["val_fallback_dup"] = True
         ids = tokenizer.encode_batch([last_doc["text"]])[0]
         writers["val"].add([1, *ids, 2], len(last_doc["text"].encode("utf-8")))
         writers["val"].flush()
