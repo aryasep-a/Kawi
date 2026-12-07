@@ -1,5 +1,12 @@
 # Kawi-100M base: pretraining dari nol untuk kode + pengetahuan engineering + bahasa (Inggris & Indonesia).
 # Target hardware: Kaggle 2x T4 (fp16, torchrun --nproc_per_node=2), sesi <= 12 jam.
+#
+# RESEP FINAL — semua bahan terukur di F2/F3 (docs/experiments/f2-ablation.md, 2026-12-07):
+#   mix        = a3 (tech 25%)  — best val 2.8965, id/code/git terbaik, en bayar cuma 0.015
+#   FIM        = 0.5            — gate a5 PASSED (tidak ada regresi L2R)
+#   seq_len    = 1024           — gate a4 MENOLAK 2048 (semua sumber memburuk, tok_s -6%)
+#   annealing  = tanpa          — gate a6 MENOLAK (final 3.0227 vs a0 2.9755)
+# Estimasi: 5.2B token @ tok_s 20M 84.5k-90k di 2xT4 ≈ 48-72 jam ≈ 2-3 minggu @ 30 j/minggu.
 model:
   vocab_size: auto        # 32000 dari tokenizer Kawi (24 token spesial di ID 0-23)
   dim: 768
@@ -7,7 +14,7 @@ model:
   n_heads: 12
   n_kv_heads: 4           # GQA: KV cache 3x lebih kecil
   ffn_dim: 2048
-  max_seq_len: 2048       # kode butuh konteks lebih panjang dari prosa
+  max_seq_len: 1024       # gate a4: 2048 DITOLAK — jangan dinaikkan tanpa gate baru
   rope_theta: 10000.0
   tie_embeddings: true
 train:
@@ -15,8 +22,9 @@ train:
   data_dir: data/processed/pretrain
   tokenizer: artifacts/tokenizer
   out_dir: artifacts/kawi-100m
-  micro_batch: 4          # per GPU
-  grad_accum: 32          # 4 x 2048 x 32 x 2 GPU = 524.288 token/step
+  micro_batch: 8          # per GPU. Kalau OOM di backward: potong ke 4 & naikkan grad_accum
+                          # ke 64 (pelajaran a4: potong micro_batch, bukan seq/step — token/step tetap).
+  grad_accum: 32          # 8 x 1024 x 32 x 2 GPU = 524.288 token/step (identik semua ablation)
   max_steps: 10000        # ~5,2 miliar token (~52 token/parameter)
   lr: 6.0e-4
   min_lr: 6.0e-5
@@ -30,14 +38,17 @@ train:
   max_minutes: 650        # berhenti rapi sebelum batas 12 jam Kaggle
   dtype: auto             # T4 -> float16 + GradScaler
   compile: false
-  # campuran data (lihat data/README.md). Kode 45% (py + code + git), tanya-jawab teknik 15%.
+  # campuran data (lihat data/README.md). Kode 45% (py + code + git), tanya-jawab teknik 25%.
   mix:
-    py: 0.18              # Python berkualitas edukatif (starcoderdata-python-edu, skor >= 3)
-    code: 0.20            # 12 bahasa lain: JS/TS, Java, C/C++, C#, Go, Rust, PHP, Kotlin, Shell, SQL
+    py: 0.18              # Python berkualitas edukatif (starcoderdata-python-edu, skor >= 3), FIM 0.5
+    code: 0.20            # 12 bahasa lain: JS/TS, Java, C/C++, C#, Go, Rust, PHP, Kotlin, Shell, SQL, FIM 0.5
     git: 0.07             # commit (diff + pesan), issue GitHub, notebook Jupyter
-    tech: 0.15            # Stack Exchange: server, Linux, DB, jaringan, keamanan, elektronika, ML + Stack Overflow
-    en: 0.25              # FineWeb-Edu: teks edukatif bahasa Inggris (sains, matematika, teknik)
+    tech: 0.25            # Stack Exchange (RESEP a3: dinaikkan dari 0.15 — gate terukur menang)
+    en: 0.15              # FineWeb-Edu (diturunkan dari 0.25 demi tech 0.25, sesuai a3)
     id: 0.15              # Wikipedia + FineWeb-2 bahasa Indonesia
 gate:
-  bpb_min_gain: 0.0
-  code_max_drop: {humaneval: 0.0, mbpp: 0.0}
+  bpb_min_gain: 0.0       # keputusan rilis dari bpb per sumber (eval.json), bukan val_loss agregat
+  # review eksternal #4: HumanEval/MBPP di 100M sinyalnya tipis (164/421 soal, galat binomial
+  # +-1-2 poin) — dipakai sebagai INFORMASI dengan toleransi 5 poin absolut antar rilis,
+  # bukan gate keras. Gate utama tetap bpb per sumber.
+  code_max_drop: {humaneval: 0.05, mbpp: 0.05}
