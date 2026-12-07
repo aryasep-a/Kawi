@@ -267,7 +267,6 @@ def test_evaluate_agregasi_target_valid(tokenizer_dir):
     """Temuan audit (Sedang): agregasi val_loss SFT harus berbobot jumlah target valid
     (label != -100), bukan seluruh posisi; pretrain (tanpa -100) tetap x.size."""
     import inspect
-    from pathlib import Path
 
     from kawi.train import evaluate
 
@@ -302,8 +301,9 @@ def test_eval_code_tanpa_hf_token_di_kernel():
 def test_release_force_dipetakan():
     """Temuan audit (Sedang): input `force` workflow release harus dipetakan ke
     RELEASE_FORCE — variabel yang diperiksa untuk melewati gate."""
-    import yaml as _yaml
     from pathlib import Path
+
+    import yaml as _yaml
 
     wf = _yaml.safe_load((Path(__file__).resolve().parents[1] / ".github" / "workflows" / "release.yml").read_text())
     jobs = wf["jobs"]
