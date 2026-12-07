@@ -18,7 +18,7 @@ kemampuan, strategi teknis, dan cara mengukur kemajuan. Tahapan per fase ada di
 | Keluarga model | **Kawi Base** (pretraining), **Kawi Instruct** (instruksi), **Kawi Agent** (model + kemampuan alat) |
 | Pengembang | aryasep-a |
 | Lisensi | Kode: MIT. Bobot model: Apache-2.0 |
-| Status | v0.3.2.dev0 — F1 (data & tokenizer) selesai & rilis; F2 selesai (a0-a3; terbaik a3 tech25% val 2.8965); gate F3 terukur: FIM 0.5 DIPERTAHANKAN (a5), annealing DITOLAK (a6), gate seq (a4) jalan; berikutnya kunci resep → kawi-100m |
+| Status | v0.3.2.dev0 — F1 (data & tokenizer) selesai & rilis; F2 selesai (a0-a6; terbaik a3 tech25% val 2.8965); gate F3 SEMUA TERUKUR: FIM 0.5 DIPERTAHANKAN (a5), annealing DITOLAK (a6), seq 2048 DITOLAK (a4, 100m tetap 1024); RESEP 100M FINAL: a3 mix + FIM 0.5 + seq 1024, tanpa annealing → kawi-100m |
 | Slogan | "From poet to machine." / "Dari penyair, jadi mesin." |
 
 **Kawi adalah model, bukan produk.** Kawi bukan aplikasi chat, bukan kumpulan script atau

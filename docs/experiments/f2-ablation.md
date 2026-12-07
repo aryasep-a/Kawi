@@ -19,7 +19,7 @@ Log eksperimen F2. Satu file per run; keputusan resep 100M ditulis di bagian
 | a1 | id 10% (en naik ke 30%) | 0.18/0.20/0.07/0.15/0.30/0.10 | ✅ selesai (2026-12-06, Kaggle) | val_loss 2.9623 (best) · bpb 1.1320 · id 1.3092 en 1.3324 code 0.8234 git 1.0050 py 0.8356 tech 1.3168 |
 | a2 | id 25% | 0.18/0.20/0.07/0.15/0.15/0.25 | ✅ selesai (2026-12-06, Colab T4) | val_loss 3.0746 · bpb 1.1618 · id 1.2744 en 1.4278 py 0.8654 git 1.0420 tech 1.3608 |
 | a3 | tech 25% | 0.18/0.20/0.07/0.25/0.15/0.15 | ✅ selesai (2026-12-07, Kaggle) | val_loss 2.8965 (best) · bpb 1.1043 · id 1.2519 en 1.3631 code 0.7926 git 0.9737 py 0.8090 tech 1.2491 |
-| a4 | seq 2048 (sisa sama a0) | 0.18/0.20/0.07/0.15/0.25/0.15 | 🏃 berjalan (re-batch setelah OOM) | — |
+| a4 | seq 2048 (sisa sama a0) | 0.18/0.20/0.07/0.15/0.25/0.15 | ❌ ditolak (2026-12-07, Kaggle, 157.4 min) | val_loss 3.0402 · bpb 1.1530 · id 1.3174 en 1.3852 code 0.8342 git 0.9996 py 0.8517 tech 1.3568 · tok_s 84.5k |
 | a5 | FIM 0 (kontrol FIM) | pynf/codenf (fim 0.0, meta 0.5) | ✅ selesai (2026-12-07, Kaggle) | val_loss 2.9884 · pynf 0.8493 codenf 0.8068 en 1.3484 git 1.0065 |
 | a6 | annealing data-mix en70/py30 | a0 + anneal_frac 0.1 | ❌ ditolak (2026-12-07) | final 3.0227 > a0 2.9755 (best 2.9984); semua bpb memburuk (py 0.8389, id 1.2921) |
 

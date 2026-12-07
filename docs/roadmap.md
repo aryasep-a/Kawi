@@ -60,11 +60,11 @@ Gates (all measured at 20M before locking the recipe):
 
 - [x] FIM gate (a5-fim0): PASSED — FIM 0.5 kept for 100m (no L2R regression; FIM-0 val 2.9884 vs a0 2.9755)
 - [x] Annealing gate (a6-anneal): FAILED — final val 3.0227 vs a0 2.9755; annealing data-mix rejected for 100m
-- [~] Seq-length gate (a4-seq2048): 20M at 1024 vs 2048, identical token budget (~0.79B). Run pertama v22 OOM di T4 (micro_batch 16 × 2048); fix 0b6cdf8 micro_batch 8 × grad_accum 16 (token/step tetap 524.288) — re-batch manual
-- [ ] Measure `tok_s` in the first session, recompute the weekly estimate
+- [x] Seq-length gate (a4-seq2048): FAILED — 2048 rejected. bpb overall 1.1530 vs a0 1.1283; id/en/code/tech semua memburuk (git −0.007 ≈ noise); tok_s 84.5k vs 90k (−6%). Run pertama v22 OOM (micro_batch 16 × 2048); re-run 0b6cdf8 micro_batch 8 × grad_accum 16, token/step tetap 524.288. **Keputusan: kawi-100m seq 1024; 4096 gugur.**
+- [x] Measure `tok_s`: 20M ≈ 84.5k–90k tok/s di 2× T4 → kawi-100m (5.2B) ≈ 48–72 jam ≈ 2–3 minggu @ 30 j/minggu
 
-Decision rule: 100M uses 2048 by default; 4096 only if the seq gate shows a clear bpb gain
-on py/code AND T4 throughput holds. 20M is too small to exploit 4096 well — do not jump.
+Decision rule (RESOLVED 2026-12-07): 100M uses **1024** — the seq gate rejected 2048
+(a4: all sources worse, tok_s −6%); 4096 is ruled out.
 
 - [ ] Pretraining 10,000 steps (~5.2 billion tokens), 2 Kaggle sessions per week
 - [ ] Measure `tok_s` in the first session, recompute the weekly estimate

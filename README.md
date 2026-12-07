@@ -7,7 +7,7 @@ verifiable per-source gates — [KawiLM/kawi-corpus](https://huggingface.co/data
 **F2 data-mix ablations** at 20M params are **complete** (a0 baseline, a1 id 10%, a2 id 25%,
 a3 tech 25% — best val loss 2.8965), and the F3 recipe gates are measured: **FIM 0.5 kept**
 (a5, no L2R regression), **data annealing rejected** (a6, final val 3.0227 vs a0 2.9755),
-context-length gate running (a4). Results are documented in
+context-length gate rejected 2048 (a4) — 100M stays at seq 1024. Results are documented in
 [docs/experiments/f2-ablation.md](docs/experiments/f2-ablation.md). Next: F3 recipe, then
 pretraining **kawi-100m**.
 
