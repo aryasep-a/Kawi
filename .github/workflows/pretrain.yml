@@ -17,6 +17,9 @@ concurrency: pretrain
 
 # NOTE: dataset kawi-creds holds HF_TOKEN. It is PRIVATE (verified 4 Dec 2026).
 
+permissions:
+  contents: read
+
 jobs:
   push-kernel:
     runs-on: ubuntu-latest

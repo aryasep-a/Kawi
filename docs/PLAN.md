@@ -42,7 +42,7 @@ Karakter Kawi sebagai engineer:
   pipeline siap. Audit eksternal dari empat pihak sudah selesai; temuan yang bisa diperbaiki
   sudah beres, sisanya (butuh GPU) kutunda sampai sesi Kaggle GPU pertama (direkam di log
   evaluasi `eval/results/`).
-- **F1 Data & tokenizer: selesai.** (corpus rilis di HF, 11,73B token) Persetujuan Terms of Use StarCoderData di Hugging Face
+- **F1 Data & tokenizer: selesai.** (corpus rilis di HF, 11.73B token) Persetujuan Terms of Use StarCoderData di Hugging Face
   adalah gerbang pertamanya.
 - **F2 Ablasi: selesai.** a0-a3 (terbaik a3 tech25%, val loss 2.8965); keputusan final mix
   100M ditunda ke F3 setelah FIM + annealing gate.

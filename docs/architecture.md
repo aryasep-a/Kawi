@@ -66,7 +66,7 @@ of the part name (`py-p00` -> `py`). Source details in [data/README.md](../data/
 | Batch | 4 seq x 2048 x 32 accumulation x 2 GPUs |
 | Sessions | 650 minutes, 2x per week |
 
-Real throughput on 2x T4 has not been measured yet. The first session records `tok_s` in `log.jsonl`;
+Real throughput for kawi-100m has not been measured yet (20M ablations measured ~90k tok/s on 2x T4). The first session records `tok_s` in `log.jsonl`;
 from that, recompute: `weeks = 5.24e9 / (tok_s x 39,000 seconds x 2 sessions)`. If it turns out
 too slow, lower `max_steps` (e.g. 6,000 = 3.1 billion tokens, still above the Chinchilla ratio
 of ~20 tokens/parameter) rather than shrinking the model.

@@ -22,6 +22,9 @@ on:
 # NOTE: dataset kawi-creds holds HF_TOKEN. It is PRIVATE (verified 4 Dec 2026).
 # Rotate HF_TOKEN regularly (GitHub secret + re-run recreates this dataset).
 
+permissions:
+  contents: read
+
 jobs:
   push-kernel:
     runs-on: ubuntu-latest
@@ -57,10 +60,10 @@ jobs:
         run: |
           d=kaggle/prepare
           sed -i "s#KAGGLE_USERNAME#${KAGGLE_USERNAME}#" $d/kernel-metadata.json
-          sed -i "s#^PART = .*KAWI_PART\$#PART = \"${{ inputs.part }}\"#" $d/run.py
+          sed -i "s#^PART = .*KAWI_PART\$#PART = \"${KAWI_PART}\"#" $d/run.py
           sed -i "s#^DATA_REPO = .*KAWI_DATA_REPO\$#DATA_REPO = \"${DATA_REPO}\"#" $d/run.py
           sed -i "s#^REF = .*KAWI_REF\$#REF = \"${GITHUB_SHA}\"#" $d/run.py
-          sed -i "s#^STAGE = .*KAWI_STAGE\$#STAGE = \"${{ inputs.stage }}\"#" $d/run.py
+          sed -i "s#^STAGE = .*KAWI_STAGE\$#STAGE = \"${KAWI_STAGE}\"#" $d/run.py
           grep -nE "^(PART|DATA_REPO|REF|STAGE) =" $d/run.py
           kaggle kernels push -p $d
-          echo "Kernel kawi-prepare (${{ inputs.part }}) dikirim ke Kaggle." >> "$GITHUB_STEP_SUMMARY"
+          echo "Kernel kawi-prepare (${KAWI_PART}) dikirim ke Kaggle." >> "$GITHUB_STEP_SUMMARY"

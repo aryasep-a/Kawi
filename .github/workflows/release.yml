@@ -71,7 +71,7 @@ jobs:
           kawi gate --candidate artifacts/ckpt/eval.json --current artifacts/current/eval.json --rules "$CONFIG" | tee gate.txt
           code=${PIPESTATUS[0]}
           { echo "## Gerbang eval"; echo '```'; cat gate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if [ $code -ne 0 ] && [ "${{ inputs.force }}" != "true" ]; then exit 1; fi
+          if [ $code -ne 0 ] && [ "${RELEASE_FORCE}" != "true" ]; then exit 1; fi
       - name: Ekspor HF + GGUF
         run: |
           kawi export --ckpt artifacts/ckpt/best.pt --tokenizer artifacts/data/tokenizer --out artifacts/hf --dtype float16

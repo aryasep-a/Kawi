@@ -75,7 +75,7 @@ Gate (honest target for 100M / 5B tokens): bpb falls steadily on all sources; Hu
 pass@1 >= 2%; MBPP pass@1 >= 3%; FIM produces parseable code. Engineering MMLU is recorded
 as a baseline (at 100M it is expected to be near random, 0.25).
 
-F3 risk: T4 throughput has never been measured. `tok_s` must be measured in the first Kaggle session before
+F3 risk: T4 throughput for 100M has never been measured (20M measured ~90k tok/s on 2x T4). `tok_s` must be measured in the first 100M Kaggle session before
 the weekly pretraining estimate is considered final.
 
 ## F4. Kawi-100M-Instruct (SFT)

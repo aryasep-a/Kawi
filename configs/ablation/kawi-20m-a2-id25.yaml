@@ -14,7 +14,7 @@ train:
   tokenizer: artifacts/tokenizer
   out_dir: artifacts/kawi-20m-a2
   micro_batch: 16
-  grad_accum: 16          # 1x T4: tokens/step tetap 262k
+  grad_accum: 16          # Colab 1x T4 (run asli a2): 16 x 1024 x 16 x 1 GPU = 262.144 token/step
   max_steps: 3000
   lr: 1.0e-3
   min_lr: 1.0e-4
