@@ -33,6 +33,22 @@ def test_scrub_pii():
     assert "[TELEPON]" in s and "[EMAIL]" in s and "[NIK]" in s
 
 
+def test_scrub_pii_tidak_rusak_git_dan_kode():
+    """PII scrub tidak boleh merusak alamat repositori/kode (review eksternal).
+    - git/ssh/scp address: bukan email, tidak diganti.
+    - angka 16-digit di kode tanpa konteks NIK: tidak diganti.
+    - email biasa tetap diganti.
+    """
+    assert scrub_pii("clone git@github.com:org/repo.git dulu") == "clone git@github.com:org/repo.git dulu"
+    assert scrub_pii("ssh://git@github.com/org/repo") == "ssh://git@github.com/org/repo"
+    assert scrub_pii("scp user@server.com:/var/log/app .") == "scp user@server.com:/var/log/app ."
+    assert scrub_pii("const N = 1234567890123456") == "const N = 1234567890123456"
+    # NIK asli (struktur valid) tanpa kata NIK/KTP tetap terscrub
+    assert "[NIK]" in scrub_pii("nomornya 3174010101800001")
+    # email biasa tetap diganti
+    assert "[EMAIL]" in scrub_pii("hubungi budi.santoso@contoh.co.id ya")
+
+
 def _r(p, a="ok"):
     return {"messages": [{"role": "user", "content": p}, {"role": "assistant", "content": a}]}
 

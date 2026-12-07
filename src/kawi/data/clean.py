@@ -14,10 +14,34 @@ _WS = re.compile(r"[ \t]+")
 _MANY_NL = re.compile(r"\n{3,}")
 
 # Pola PII sederhana. Jangan anggap ini lengkap: tetap kurasi manual.
+#
+# Trade-off NIK: pola 16 digit di kode sumber sering BUKAN NIK (konstanta, hash,
+# id). NIK asli punya struktur PPKKDDMMYYXXXX: kode provinsi 11-94, tanggal lahir
+# 1-31 (perempuan: +40). Kami scrub hanya bila strukturnya masuk akal ATAU ada kata
+# "NIK"/"KTP" di dekatnya. Konsekuensi: NIK asli dengan kode provinsi/tanggal aneh
+# bisa lolos tanpa konteks — tetap butuh kurasi manual.
+_NIK_RE = re.compile(r"\b\d{16}\b")
+_NIK_CONTEXT_RE = re.compile(r"\b(?:NIK|KTP)\b", re.IGNORECASE)
+
+
+def _looks_like_nik(match: re.Match) -> str:
+    """Repl callable untuk NIK: validasi struktur atau konteks kata NIK/KTP."""
+    d = match.group(0)
+    prov, dd, mm = int(d[:2]), int(d[6:8]), int(d[8:10])
+    day_valid = (1 <= dd <= 31) or (41 <= dd <= 71 and 1 <= dd - 40 <= 31)
+    structured = 11 <= prov <= 94 and day_valid and 1 <= mm <= 12
+    start = max(0, match.start() - 40)
+    contextual = bool(_NIK_CONTEXT_RE.search(match.string[start:match.end() + 20]))
+    return d if not (structured or contextual) else "[NIK]"
+
+
 PII_PATTERNS = [
-    (re.compile(r"\b\d{16}\b"), "[NIK]"),
+    (_NIK_RE, _looks_like_nik),
     (re.compile(r"(?<!\d)(?:\+62|62|0)8\d{8,11}\b"), "[TELEPON]"),
-    (re.compile(r"[\w.+-]+@[\w-]+\.[A-Za-z]{2,}\b"), "[EMAIL]"),
+    # Email: jangan sentuh gaya git/ssh/scp — `git@github.com:org/repo.git`,
+    # `ssh://user@host/path`, `user@host:/dir` adalah alamat repositori/host, bukan
+    # email. Detektor: diikuti `:` atau `/` lalu non-spasi langsung setelah domain.
+    (re.compile(r"[\w.+-]+@[\w-]+\.[A-Za-z]{2,}\b(?![:/]\S)"), "[EMAIL]"),
 ]
 
 
@@ -37,7 +61,7 @@ def normalize_text(text: str, code: bool = False) -> str:
 
 def scrub_pii(text: str) -> str:
     for pattern, repl in PII_PATTERNS:
-        text = pattern.sub(repl, text)
+        text = pattern.sub(repl, text)  # repl boleh str atau callable (mis. _looks_like_nik)
     return text
 
 
