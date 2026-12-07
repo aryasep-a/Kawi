@@ -7,6 +7,7 @@ agar ekspor ke Hugging Face cukup dengan mengganti prefix.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 import torch
 import torch.nn as nn
@@ -183,8 +184,14 @@ class Kawi(nn.Module):
         repetition_penalty: float = 1.1,
         stop_ids: tuple[int, ...] = (),
         generator: torch.Generator | None = None,
+        stop_fn: Callable[[torch.Tensor], bool] | None = None,
+        stop_every: int = 8,
     ) -> torch.Tensor:
-        """Sampling dengan KV cache. `idx`: (1, T)."""
+        """Sampling dengan KV cache. `idx`: (1, T).
+
+        `stop_fn(out)` dipanggil tiap `stop_every` token baru; True = berhenti di situ
+        (dipakai untuk stop sequence berbasis teks tanpa menyampai max_new_tokens).
+        """
         if idx.dim() != 2 or idx.shape[0] != 1:
             raise ValueError(f"idx harus (1, T), dapat {tuple(idx.shape)}")
         if idx.shape[1] >= self.cfg.max_seq_len and max_new_tokens > 0:
@@ -197,6 +204,7 @@ class Kawi(nn.Module):
         kv = [[None, None] for _ in self.layers]
         logits, _ = self(idx, kv_caches=kv)
         pos = idx.shape[1]
+        step = 0
         out = idx
         for _ in range(max_new_tokens):
             lg = logits[:, -1, :].float()
@@ -219,7 +227,10 @@ class Kawi(nn.Module):
                     lg = torch.full_like(lg, -float("inf")).scatter(-1, si, s)
                 nxt = torch.multinomial(torch.softmax(lg, -1), 1, generator=generator)
             out = torch.cat([out, nxt], dim=1)
+            step += 1
             if int(nxt) in stop_ids or pos + 1 >= self.cfg.max_seq_len:
+                break
+            if stop_fn is not None and step % stop_every == 0 and stop_fn(out):
                 break
             logits, _ = self(nxt, start_pos=pos, kv_caches=kv)
             pos += 1

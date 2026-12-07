@@ -6,6 +6,7 @@ import pathlib
 import tempfile
 
 import pytest
+import torch
 
 from kawi.eval.code import HUMANEVAL_STOPS, evaluate_code, make_completer, run_program
 
