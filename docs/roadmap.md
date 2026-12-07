@@ -58,8 +58,8 @@ Gate: the final recipe is chosen based on bpb per source, recorded in `docs/expe
 
 Gates (all measured at 20M before locking the recipe):
 
-- [~] FIM gate (a5-fim0): config ready; needs 2 prepare sessions (`pynf-p00`, `codenf-p00`) then pretrain dispatch
-- [~] Annealing gate (a6-anneal): config ready (en 70% + py 30% final 10%); dispatch directly, no new prep
+- [x] FIM gate (a5-fim0): PASSED — FIM 0.5 kept for 100m (no L2R regression; FIM-0 val 2.9884 vs a0 2.9755)
+- [x] Annealing gate (a6-anneal): FAILED — final val 3.0227 vs a0 2.9755; annealing data-mix rejected for 100m
 - [~] Seq-length gate (a4-seq2048): 20M at 1024 vs 2048, identical token budget (~0.79B), config ready `configs/ablation/kawi-20m-a4-seq2048.yaml` — dispatch pending
 - [ ] Measure `tok_s` in the first session, recompute the weekly estimate
 

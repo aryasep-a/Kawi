@@ -29,10 +29,16 @@ Log eksperimen F2. Satu file per run; keputusan resep 100M ditulis di bagian
   jika FIM 0.5 memburukkan L2R, FIM dipindah ke fase SFT untuk kawi-100m.
   Catatan: bpb pynf dibandingkan lintas run dengan set val berbeda (fim0 vs fim0.5) —
   beda distribusi dokumen ikut masuk angka, jadi interpretasi perlu hati-hati.
-- **Annealing 10% akhir** (a6-anneal, 2026-12-07): dukungan `anneal_frac`/`anneal_mix`
+- **Annealing 10% akhir — GATE GAGAL** (a6-anneal, 2026-12-07): hasil step 3000:
+  val_loss akhir 3.0227 / best 2.9984 — DUA-DUANYA lebih buruk dari a0 2.9755. Setelah
+  loader pindah ke anneal_mix (en 70% + py 30%) di step 2700, val loss malah naik: model
+  ke-overfit ke en/py dan kehilangan id/code/git/tech. Semua bpb per sumber memburuk
+  (py 0.8389 vs 0.8238; id 1.2921 vs 1.2767). Versi asli: dukungan `anneal_frac`/`anneal_mix`
   di `train.py` sudah ada (6 test). Config `kawi-20m-a6-anneal.yaml` siap (anneal_mix
-  en 70% + py 30%, step 2700+). Gate: val_loss akhir < a0 2.9755 tanpa kenaikan bpb
-  id/tech berarti. Tidak butuh prepare baru — langsung dispatch pretrain.
+  en 70% + py 30%, step 2700+). Gate: val_loss akhir < a0 2.9755 — TIDAK lolos.
+  Kesimpulan: annealing data-mix seperti ini DITOLAK untuk kawi-100m. Jika mau dicoba
+  lagi di masa depan, kandidat: anneal_mix yang tetap mempertahankan semua sumber
+  (bukan hanya en+py) atau annealing hanya LR tanpa ganti data.
 - **Vocab size**: tertunda; tokenizer 32k sudah rilis, ganti ukuran = ganti tokenizer.
 
 ## Keputusan
