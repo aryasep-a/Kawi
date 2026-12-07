@@ -1,6 +1,8 @@
 # Kawi-20M ablation a4-seqs: gate panjang konteks (F3/E3). max_seq 1024 -> 2048.
 # Semua identik dengan a0 (mix, ukuran, LR, token budget ~0.79 miliar) kecuali seq_len.
-# tokens/step = 16 x 2048 x 8 x 2 GPU = 524.288 -> 1500 step ~= 786 juta token.
+# tokens/step = 8 x 2048 x 16 x 2 GPU = 524.288 -> 1500 step ~= 786 juta token.
+# NB: micro_batch 16 OOM di T4 15GB (backward butuh 3.9GB ekstra); dipotong jadi 8
+# dengan grad_accum 16 — token/step & total budget tetap identik a0 (comparable).
 model:
   vocab_size: auto
   dim: 384
@@ -15,8 +17,8 @@ train:
   data_dir: data/processed/pretrain
   tokenizer: artifacts/tokenizer
   out_dir: artifacts/kawi-20m-a4-seq2048
-  micro_batch: 16
-  grad_accum: 8
+  micro_batch: 8
+  grad_accum: 16
   max_steps: 1500
   lr: 1.0e-3
   min_lr: 1.0e-4
