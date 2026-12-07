@@ -91,7 +91,6 @@ def test_generate_stop_fn_early_stop():
     """`stop_fn` di Kawi.generate menghentikan generate di tengah jalan."""
     import torch
 
-    from kawi.model import Kawi
 
     model = _tiny_model()
     prompt = torch.tensor([[1, 2, 3]])
@@ -127,7 +126,6 @@ class _FakeModel:
 def test_make_completer_early_stop():
     """make_completer meneruskan stop_fn dan berhenti begitu stop sequence muncul
     di teks — bukan sampai max_new_tokens habis."""
-    import torch
 
     from kawi.tokenizer import KawiTokenizer, train_tokenizer
 
