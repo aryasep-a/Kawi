@@ -51,8 +51,9 @@ dari "batch 100m selesai" sampai "publik". Ikuti berurutan; jangan lompat langka
    - humaneval/mbpp: informasi (±5 poin absolut antar rilis — bukan gate keras, review #4).
 4. **SFT (Instruct)**: jalankan `configs/kawi-100m-sft.yaml` (cek isinya masih konsisten
    dulu) — base model saja bisa dirilis duluan tanpa menunggu SFT.
-5. **Rilis**: GitHub → Actions → **release** → Run workflow → version (mis. `0.1.0`),
-   stage `base`. Workflow: unduh ckpt → jalankan gate → ekspor HF + GGUF → unggah ke
+5. **Rilis**: GitHub → Actions → **release** → Run workflow → **version = lanjutan dari
+   line repo (repo sekarang v0.3.2.dev0; usulan: Base 100M = `0.4.0`, Instruct = `0.5.0`,
+   v1.0.0 disimpan buat milestone Instruct yang siap) — JANGAN 0.1.0**, stage `base`. Workflow: unduh ckpt → jalankan gate → ekspor HF + GGUF → unggah ke
    `KawiLM/kawi-100m` + generate model card dari eval.json. `force` TIDAK dipakai.
 6. **Setelah rilis sukses**:
    - Review model card di `KawiLM/kawi-100m` (angka dari eval.json; license Apache-2.0;
@@ -60,7 +61,7 @@ dari "batch 100m selesai" sampai "publik". Ikuti berurutan; jangan lompat langka
    - Set visibility repo publik bila masih private.
    - Post di README repo kawi + site (`kawi.astro` tabel + "Current focus" + FACTS chat.js)
      — sinkron semua angka, deploy vercel, verifikasi desktop 1440 + mobile 390.
-   - Tag git: `git tag v0.1.0 && git push origin v0.1.0` (sesuaikan version).
+   - Tag git: `git tag v0.4.0 && git push origin v0.4.0` (sesuaikan version yang diisi di workflow).
 7. **Demo web (opsional)**: ekspor bobot numpy untuk demo aryaseptian.my.id dari ckpt 100m
    (pola sama dengan a0); 100M lebih berat — uji latensi cold-start sebelum mengganti demo.
 
