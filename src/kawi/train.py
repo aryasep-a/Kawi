@@ -56,6 +56,11 @@ class TrainConfig:
     # tetap sebanding. 0.0 = tanpa fase annealing (perilaku lama).
     anneal_frac: float = 0.0
     anneal_mix: dict = field(default_factory=dict)
+    # Mix val loader terpisah (review eksternal #1): ablation antar-run memakai mix
+    # train berbeda, dan val_loader lama ikut mix run — aggregate val_loss jadi tidak
+    # apple-to-apple. Isi `val_mix` dengan mix baseline (a0) di config ablation supaya
+    # semua run menghitung val_loss pada komposisi sama. Kosong = pakai mix train (lama).
+    val_mix: dict = field(default_factory=dict)
     # Porsi contoh SFT yang dipegang untuk validasi (0 = tanpa split val, perilaku lama).
     # Contoh setiap stride ke-i masuk val (deterministik urutan file), sisanya train.
     sft_val_frac: float = 0.05
@@ -270,7 +275,9 @@ def save_checkpoint(
 
     `half_weights=True` menyimpan bobot model dalam fp16 (hemat ~50% disk) — dipakai untuk
     `best.pt` yang hanya dibaca untuk eval/SFT, bukan resume. Resume memakai `ckpt.pt`
-    yang tetap fp32 supaya kelanjutan training identik bit-per-bit.
+    yang tetap fp32. State model/optimizer/scaler dipulihkan penuh; aliran data SETELAH
+    resume tidak bit-per-bit identik dengan run tanpa putus (posisi sampling TokenLoader
+    & RNG state tidak tersimpan di ckpt) — resume tetap sah secara statistik.
 
     Fingerprint tokenizer & config model disertakan untuk penjagaan resume.
     """
@@ -346,6 +353,7 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
     step = 0
     optimizer = model.configure_optimizer(tc.lr, tc.weight_decay, device_type=dev_type)
     best_val = float("inf")
+    last_val = float("inf")
     if resume and not ckpt_path.exists():
         # Tanpa guard ini, --resume dengan path salah mulai dari nol diam-diam
         # dan menimpa riwayat training. Gagal keras supaya terlihat.
@@ -389,8 +397,9 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
         from kawi.data.shards import TokenLoader
 
         mix = tc.mix or None
+        val_mix = tc.val_mix or mix
         train_loader = TokenLoader(tc.data_dir, "train", mcfg.max_seq_len, seed=tc.seed + rank + step, mix=mix)
-        val_loader = TokenLoader(tc.data_dir, "val", mcfg.max_seq_len, seed=0, mix=mix)
+        val_loader = TokenLoader(tc.data_dir, "val", mcfg.max_seq_len, seed=0, mix=val_mix)
         anneal_start = int(round(tc.max_steps * (1.0 - tc.anneal_frac))) if tc.anneal_frac > 0 else -1
         anneal_loader = (
             TokenLoader(tc.data_dir, "train", mcfg.max_seq_len, seed=tc.seed + rank + 1, mix=tc.anneal_mix)
@@ -533,8 +542,16 @@ def train(mcfg: KawiConfig, tc: TrainConfig, resume: bool = False) -> dict:
     # langsung berhenti tanpa menyimpan agar checkpoint terakhir yang sehat tetap utuh.
     if stop_reason != "nan":
         _save()
+        # SFT (review eksternal #7): jangan timpa best.pt dengan bobot AKHIR — itu
+        # menghapus checkpoint val-loss terbaik dan membuat nama "best" menyesatkan.
+        # Bobot akhir disimpan sebagai last.pt; best.pt hanya ditulis bila eval final
+        # memang memecahkan rekor.
         if tc.mode == "sft" and master:
-            save_checkpoint(out / "best.pt", raw_model, None, None, step, mcfg, tc, {}, half_weights=True)
+            if math.isfinite(last_val) and last_val < best_val:
+                save_checkpoint(out / "best.pt", raw_model, None, None, step, mcfg, tc, {}, half_weights=True)
+            elif not (out / "best.pt").exists():
+                save_checkpoint(out / "best.pt", raw_model, None, None, step, mcfg, tc, {}, half_weights=True)
+            save_checkpoint(out / "last.pt", raw_model, None, None, step, mcfg, tc, {}, half_weights=True)
     if log:
         log.close()
     if ddp:

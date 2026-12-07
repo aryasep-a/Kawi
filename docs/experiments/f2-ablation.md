@@ -77,4 +77,18 @@ Log eksperimen F2. Satu file per run; keputusan resep 100M ditulis di bagian
   ada kemungkinan overlap/transfer — perlu FIM gate + annealing experiment di F3 sebelum
   mix final dikunci. Kandidat: a3 (tech 25%) vs default (tech 15%).
 
-(belum ada keputusan lain — a3 menunggu hasil)
+(belum ada keputusan lain — a5/a6 sudah selesai; a4 berjalan)
+
+## Catatan metodologi (review eksternal, 2026-12-07)
+
+- **val_loss agregat a0–a6 TIDAK apple-to-apple**: val_loader lama memakai mix run
+  masing-masing, jadi naiknya porsi sumber ber-loss rendah menurunkan agregat secara
+  mekanis. Keputusan ablation SAH dari **bpb per sumber** (`eval.json`), bukan val_loss
+  agregat. Fix: `val_mix` di TrainConfig — config ablation baru (a4 dst.) menghitung
+  val_loss pada mix baseline a0. Angka val_loss lama dibiarkan apa adanya (dicatat,
+  tidak dipakai untuk keputusan lintas-mix).
+- **n=1 per perlakuan, tanpa repetisi seed**: selisih bpb kecil (±0.01–0.02, mis.
+  id 1.2767 → 1.2744) berada di dalam kemungkinan noise run — jangan dijadikan dasar
+  keputusan tanpa pengukuran noise.
+- **Korpus 11,67 miliar token** di dokumen lama = train split saja; angka final
+  publik **11,73 miliar** = train+val (11,729,405,914).
