@@ -1,4 +1,6 @@
 # Kawi-100M-Instruct: SFT tugas software engineering (ID + EN) di atas checkpoint pretraining sendiri.
+# NB (pelajaran a4): kalau OOM di backward pada 2xT4, potong micro_batch & naikkan grad_accum
+# (token/step tetap) — jangan turunkan max_seq_len/max_steps tanpa pengukuran ulang.
 model:
   vocab_size: auto
   dim: 768

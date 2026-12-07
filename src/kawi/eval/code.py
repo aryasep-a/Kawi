@@ -10,6 +10,8 @@ PERINGATAN: ini bukan sandbox keamanan penuh. Jalankan hanya di lingkungan sekal
 
 from __future__ import annotations
 
+import importlib.util
+import inspect
 import json
 import subprocess
 import sys
