@@ -60,7 +60,7 @@ Gates (all measured at 20M before locking the recipe):
 
 - [x] FIM gate (a5-fim0): PASSED — FIM 0.5 kept for 100m (no L2R regression; FIM-0 val 2.9884 vs a0 2.9755)
 - [x] Annealing gate (a6-anneal): FAILED — final val 3.0227 vs a0 2.9755; annealing data-mix rejected for 100m
-- [~] Seq-length gate (a4-seq2048): 20M at 1024 vs 2048, identical token budget (~0.79B), config ready `configs/ablation/kawi-20m-a4-seq2048.yaml` — dispatch pending
+- [~] Seq-length gate (a4-seq2048): 20M at 1024 vs 2048, identical token budget (~0.79B). Run pertama v22 OOM di T4 (micro_batch 16 × 2048); fix 0b6cdf8 micro_batch 8 × grad_accum 16 (token/step tetap 524.288) — re-batch manual
 - [ ] Measure `tok_s` in the first session, recompute the weekly estimate
 
 Decision rule: 100M uses 2048 by default; 4096 only if the seq gate shows a clear bpb gain
