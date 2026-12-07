@@ -52,9 +52,10 @@ dari "batch 100m selesai" sampai "publik". Ikuti berurutan; jangan lompat langka
 4. **SFT (Instruct)**: jalankan `configs/kawi-100m-sft.yaml` (cek isinya masih konsisten
    dulu) — base model saja bisa dirilis duluan tanpa menunggu SFT.
 5. **Rilis**: GitHub → Actions → **release** → Run workflow → **version = lanjutan dari
-   line repo (v0.3.2.dev0). SKEMA FINAL Arya: Base 100M = `0.5.0`, Instruct 100M = `1.0.0`
-   (Base + Instruct + eval gate apa adanya); v2.x dipakai saat ada perubahan besar
-   repo/arsitektur berikutnya. JANGAN restart ke 0.1.0.**, stage `base`. Workflow: unduh ckpt → jalankan gate → ekspor HF + GGUF → unggah ke
+   line repo (v0.3.2.dev0). SKEMA FINAL (revisi kedua): Base 100M = `0.5.0`, Instruct +
+   eval gate pola sekarang = `1.0.0`, racikan baru (WAJIB ukuran noise seed dulu) =
+   `1.5.0`. Era 100M selesai di v1.5 → repo baru `Kawi2` (300/500M, corpus/racikan/token
+   semua baru, versi restart). JANGAN restart ke 0.1.0.**, stage `base`. Workflow: unduh ckpt → jalankan gate → ekspor HF + GGUF → unggah ke
    `KawiLM/kawi-100m` + generate model card dari eval.json. `force` TIDAK dipakai.
 6. **Setelah rilis sukses**:
    - Review model card di `KawiLM/kawi-100m` (angka dari eval.json; license Apache-2.0;

@@ -99,14 +99,20 @@ more than 1 point from base.
 Gate: every loop raises pass@1 on benchmarks not used in training; stop
 when the gain is < 0.5 points for two consecutive rounds.
 
-## F6. Scale: Kawi-300M
+## F6. Scale: Kawi2 (300/500M — repo baru)
+
+**Keputusan 2026-12-07 (Arya):** era 100M selesai di repo ini dengan v1.5 (v0.5.0 Base,
+v1.0.0 Base+Instruct dengan pola gate sekarang, v1.5.0 racikan baru yang cari lolos
+memuaskan). Era berikutnya pindah ke **repo baru `Kawi2`** — corpus baru, racikan baru,
+token budget baru, semuanya dari awal; versi restart di repo baru.
 
 - [ ] Apply to TPU Research Cloud with the F3-F5 results as a portfolio
-- [ ] Kawi-300M, 4-8k context, repo-level pretraining (`<|repo_name|>`, `<|file_sep|>`)
+- [ ] Kawi2-300M (pertimbangkan 300M dulu; 500M ≈ 3 minggu GPU @30j/minggu), 4-8k context,
+      repo-level pretraining (`<|repo_name|>`, `<|file_sep|>`)
 - [ ] Non-code field share raised according to the ablation results
 - [ ] CrossCodeEval (cross-file) and SWE-bench Lite evals
 
-Gate: 300M beats 100M on all benchmarks with the same recipe.
+Gate: Kawi2 beats 100M on all benchmarks with the same recipe.
 
 ## F7. Depth in 12 fields
 

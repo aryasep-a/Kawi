@@ -44,6 +44,18 @@ Not yet:
   the recipe).
 - SFT fine-tuning and release; eval gates pass before any release.
 
+## Release plan
+
+The story of this repo ends at **v1.5**; the next era (300/500M, new corpus, new recipe)
+moves to a separate repository (`Kawi2`).
+
+- **v0.5.0** — Kawi-100M **Base** (pretraining, in progress)
+- **v1.0.0** — 100M **Base + Instruct (SFT)** with the current eval gates, as measured
+- **v1.5.0** — a second recipe that attempts a satisfying pass (with measured seed
+  noise as the significance bar; if it does not pass, v1.0 stays the honest final of
+  the 100M era)
+- After that: new era in `Kawi2`.
+
 ## Usage
 
 Start with installation, then try the main CLI commands:
