@@ -80,7 +80,7 @@ to `KawiLM/kawi-100m-instruct-v2-ckpt`, then run `release` with stage `instruct`
 
 Once the data is ready, you can run a small experiment: set the `KAWI_CONFIG` variable to
 `configs/kawi-20m.yaml` and `KAWI_CKPT_REPO` to a separate checkpoint repo (e.g.
-`aryasep-a/kawi-20m-ablasi-ckpt`), then run `pretrain`. Remember to restore the
+`aryasep-a/Kawi-20m-ablasi-ckpt`), then run `pretrain`. Remember to restore the
 variables afterwards.
 
 ## 7. Effective minimum versions

@@ -64,7 +64,7 @@ def test_decontaminator():
 
 def test_code_shards_with_fim_and_metadata(tmp_path, tokenizer_dir):
     tok = KawiTokenizer(tokenizer_dir)
-    docs = [{"text": PY.replace("add", f"add{i}"), "repo": "aryasep-a/kawi", "path": f"src/m{i}.py"}
+    docs = [{"text": PY.replace("add", f"add{i}"), "repo": "aryasep-a/Kawi", "path": f"src/m{i}.py"}
             for i in range(40)]
     meta = build_shards(docs, tok, tmp_path, part="code-p00", kind="code", fim_rate=0.5, meta_rate=1.0,
                         val_every=10, min_chars=20)

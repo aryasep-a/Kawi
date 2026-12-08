@@ -26,7 +26,7 @@ dev = ["pytest>=7.0", "ruff>=0.4", "transformers>=5.20.2", "onnx>=1.15,<2", "onn
 kawi = "kawi.cli:main"
 
 [project.urls]
-Repository = "https://github.com/aryasep-a/kawi"
+Repository = "https://github.com/aryasep-a/Kawi"
 
 [tool.setuptools.packages.find]
 where = ["src"]

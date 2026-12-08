@@ -2,7 +2,7 @@
 
 ## Melaporkan kerentanan
 
-Jika kamu menemukan kerentanan atau masalah keamanan di repositori ini, jangan buat issue publik. Laporkan melalui [GitHub Security Advisories](https://github.com/aryasep-a/kawi/security/advisories) (tab "Security" → "Report a vulnerability") atau hubungi pemilik repositori secara langsung. Kami akan merespons dan memberi perbaikan sesegera mungkin.
+Jika kamu menemukan kerentanan atau masalah keamanan di repositori ini, jangan buat issue publik. Laporkan melalui [GitHub Security Advisories](https://github.com/aryasep-a/Kawi/security/advisories) (tab "Security" → "Report a vulnerability") atau hubungi pemilik repositori secara langsung. Kami akan merespons dan memberi perbaikan sesegera mungkin.
 
 ## Aturan token dan kredensial
 
