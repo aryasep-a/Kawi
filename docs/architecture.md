@@ -70,11 +70,13 @@ The active config is `configs/kawi-100m.yaml`: `micro_batch: 8`, `grad_accum: 32
 `max_seq_len: 1024`, and `max_steps: 10000`. The effective token budget is 524,288
 tokens per optimizer step across 2 GPUs.
 
-**Progress snapshot (2026-12-13):** latest recorded report shows step 6,321 / 10,000
-(63.2%), approximately 3.31B tokens processed. Reported validation loss is 2.3745 and
-aggregate perplexity is 11.11. These figures are a dated report, not a live checkpoint query.
-Use the private checkpoint repository's `log.jsonl`, `summary.json`, and `eval.json`
-for the authoritative current state and final per-source/benchmark metrics.
+**Progress snapshot (2026-12-14, session 4):** latest recorded report shows step 8,406 / 10,000
+(84.06%), approximately 4.41B / 5.24B tokens processed. Reported validation loss is 2.3231
+(best so far). Session 4 stopped at its time budget after the weekly Kaggle GPU quota was
+exhausted, not because of an error. Remaining work is 1,594 steps (~9.3 GPU hours), planned
+after the quota reset on 2026-12-20. This is a dated report, not a live checkpoint query.
+Use the private checkpoint repository's `log.jsonl`, `summary.json`, and `eval.json` for
+authoritative current state and final per-source/benchmark metrics.
 
 ## Kawi-20M (ablation)
 

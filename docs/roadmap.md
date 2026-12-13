@@ -68,11 +68,11 @@ Decision rule (RESOLVED 2026-12-07): 100M uses **1024** — the seq gate rejecte
 (a4: all sources worse, tok_s −6%); 4096 is ruled out.
 
 - [x] Lock the 100M recipe: tech 25%, FIM 0.5, sequence length 1024, no annealing
-- [~] Pretraining 10,000 steps (~5.24B tokens): latest recorded report is step 6,321 (63.2%), approximately 3.31B tokens processed; completion is not yet verified
+- [~] Pretraining 10,000 steps (~5.24B tokens): latest recorded session-4 report (2026-12-14) is step 8,406 (84.06%), approximately 4.41B tokens processed; 1,594 steps remain
 - [ ] Verify final checkpoint artifacts (`summary.json`, `eval.json`, complete `log.jsonl`) and run final evaluation after step 10,000
 - [ ] Release `KawiLM/kawi-100m` (Safetensors + GGUF + model card) after release gates pass
 
-**Latest recorded checkpoint snapshot (2026-12-13):** validation loss 2.3745; aggregate perplexity 11.11. This is a dated report, not a live read of the private checkpoint repository. Per-source results and benchmark scores must be taken from the corresponding checkpoint `eval.json` before making release claims.
+**Latest recorded checkpoint snapshot (2026-12-14, session 4):** step 8,406/10,000; validation loss 2.3231 (best so far); 4.41B/5.24B tokens processed. Session 4 stopped at the time budget after the weekly Kaggle GPU quota was exhausted, not due to an error. Remaining work: 1,594 steps (~9.3 GPU hours), planned after quota reset on 2026-12-20. This is a dated report, not a live read of the private checkpoint repository. Per-source results and benchmark scores must be taken from the corresponding checkpoint `eval.json` before making release claims.
 
 Gate (honest target for 100M / 5B tokens): bpb falls steadily on all sources; HumanEval
 pass@1 >= 2%; MBPP pass@1 >= 3%; FIM produces parseable code. Engineering MMLU is recorded

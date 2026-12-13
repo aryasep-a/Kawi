@@ -4,7 +4,7 @@ Prasyarat teknis rilis telah disiapkan sebelum training. Dokumen ini mencatat st
 terakhir yang tersedia dan langkah dari training selesai sampai publik. Jangan lewati
 langkah verifikasi.
 
-## Status proyek (snapshot laporan terakhir: 2026-12-13)
+## Status proyek (snapshot laporan terakhir: 2026-12-14, sesi 4)
 
 - [x] `configs/kawi-100m.yaml` FINAL — resep terukur: a3 mix (tech 25%) + FIM 0.5 +
       seq 1024 + tanpa annealing; gate code = informasi (±5 poin), gate utama bpb per sumber
@@ -17,13 +17,11 @@ langkah verifikasi.
 - [x] Temuan review eksternal (eval-code harness, PII scrub, val_mix, SFT best.pt) dibereskan
 - [x] Dokumentasi kegagalan & metodologi lengkap (f2-ablation.md, /about "Failures, kept")
 - [x] SFT converter v3 tersedia untuk enam sumber; lint Ruff bersih pada commit 13 Desember
-- [~] Pretraining 100M: laporan terakhir 6.321 / 10.000 langkah (63,2%), sekitar 3,31B token
+- [~] Pretraining 100M: laporan sesi 4 terakhir 8.406 / 10.000 langkah (84,06%), sekitar 4,41B / 5,24B token; validation loss 2.3231 (best so far)
 - [ ] Finalisasi pretraining dan verifikasi artifact final belum dikonfirmasi
 - [ ] Dataset SFT final, fine-tuning, dan evaluasi Instruct belum terverifikasi
 
-Catatan checkpoint: laporan 13 Desember mencatat validation loss 2.3745 dan aggregate
-perplexity 11.11. Angka ini bukan status live; gunakan `summary.json`, `eval.json`,
-dan `log.jsonl` pada repo checkpoint privat untuk verifikasi sebelum rilis.
+Catatan sesi 4 (14 Desember): sesi berjalan 650,9 menit dan berhenti karena time_budget setelah kuota GPU mingguan Kaggle habis, bukan error. Kecepatan sesi 4 sekitar 28,3k tok/s; total GPU kumulatif sekitar 43 jam. Tersisa 1.594 langkah (~9,3 jam GPU), direncanakan setelah reset kuota Sabtu, 20 Desember. Checkpoint tercatat `ckpt.pt` (1,2 GB) dan `best.pt` (249 MB) di repo privat `KawiLM/kawi-100m-ckpt`, commit "sesi selesai: step 8406". Angka ini berasal dari laporan sesi, bukan status live; verifikasi `summary.json`, `eval.json`, dan `log.jsonl` sebelum dispatch atau rilis.
 
 ## Operasional training (sudah berjalan)
 

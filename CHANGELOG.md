@@ -2,6 +2,15 @@
 
 ## [Unreleased] - 0.3.2.dev0
 
+### Dokumentasi (2026-12-14)
+- Sinkronisasi status pretraining ke laporan sesi 4: 8.406/10.000 langkah (84,06%),
+  4,41B/5,24B token, validation loss 2.3231 (terbaik sejauh ini).
+- Catat sesi berhenti karena time budget setelah kuota GPU mingguan Kaggle habis, bukan error;
+  tersisa 1.594 langkah (~9,3 jam GPU), target sesi berikutnya setelah reset 20 Desember.
+- Tegaskan semua metrik adalah snapshot laporan bertanggal, bukan telemetry live; gate rilis
+  tetap memakai `eval.json` pasca-training.
+
+
 ### Dokumentasi (2026-12-13)
 - Sinkronisasi README, roadmap, arsitektur, runbook rilis, setup, dan rencana induk
   dengan status pretraining 100M terakhir yang dilaporkan (6.321/10.000 langkah).
