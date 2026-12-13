@@ -20,7 +20,9 @@ Target per sumber dikontrol --limit; seleksi kualitas final tetap lewat prep-sft
 Jalankan: ~/venv/bin/python scripts/convert_sft_v3.py --source dolly --limit 100
 """
 from __future__ import annotations
-import argparse, json, sys, time
+
+import argparse
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,6 +76,7 @@ def _emit(path, pairs, limit):
 def conv_dolly(limit):
     """dolly-15k: instruction/context/response — human-written (karyawan Databricks)."""
     import json as _json
+
     from huggingface_hub import hf_hub_download
     local = Path(hf_hub_download("databricks/databricks-dolly-15k", "databricks-dolly-15k.jsonl",
                                  repo_type="dataset", token=_token()))
@@ -94,6 +97,7 @@ def conv_dolly(limit):
 def conv_oasst1(limit):
     """oasst1: trees -> percakapan multi-turn; human-written; filter ketat."""
     import gzip
+
     from huggingface_hub import hf_hub_download
     fname = "2023-04-12_oasst1.messages.jsonl.gz"
     local = Path(hf_hub_download("OpenAssistant/oasst1", fname, repo_type="dataset", token=_token()))
