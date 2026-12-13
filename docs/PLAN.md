@@ -397,7 +397,7 @@ Saran baru untuk arah General-Purpose Engineering Intelligence:
 
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
-| Throughput T4 lebih lambat dari perkiraan | Pretraining > 8 minggu | Ukur `tok_s` sesi pertama; turunkan `max_steps` (rasio token/parameter tetap > 20) |
+| Throughput T4 lebih lambat dari perkiraan | Pretraining > 8 minggu | Pantau `tok_s` aktual pada `log.jsonl` 100M dan hitung ulang jadwal; jangan menganggap estimasi 20M sebagai hasil ukur 100M |
 | Kuota Kaggle berubah / T4x2 dihitung ganda | Jadwal molor | Jadwal `pretrain.yml` diubah ke 1x seminggu; checkpoint aman di HF |
 | Cakupan 12 bidang terlalu luas untuk 100M | Semua bidang dangkal | Depth first, breadth with scale (saran 6); ukur per bidang |
 | Skor HumanEval / MMLU mendekati acak di 100M | Motivasi turun | Target realistis ditulis di depan; pantau bpb per sumber dan golden; skala lewat hibah |
@@ -407,14 +407,21 @@ Saran baru untuk arah General-Purpose Engineering Intelligence:
 | Agent dikerjakan terlalu dini | Fondasi model dikorbankan | Agent baru di F8, wajib lolos gerbang model inti |
 | Kode atau perintah berbahaya dijalankan | Keamanan | Eksekusi hanya di sandbox sekali pakai dengan batas waktu, memori, dan tanpa jaringan |
 
-## 13. Keputusan yang diuji lewat eksperimen
+## 13. Keputusan eksperimen dan pekerjaan tersisa
 
-- Porsi `tech` 10% / 15% / 25% (dampak ke bpb `py`, `tech`, dan MMLU).
-- Porsi Indonesia 10% / 15% / 25%.
-- FIM 0,5 vs 0,9.
-- Vocab 32k vs 49k (efisiensi token kode vs porsi parameter embedding).
+Keputusan recipe untuk Kawi-100M yang sudah diukur:
+- Mix `tech` 25% dipilih dari eksperimen 10% / 15% / 25%.
+- Porsi Indonesia 15% dipertahankan untuk recipe 100M.
+- FIM 0.5 dipertahankan setelah gate FIM.
+- Annealing ditolak setelah hasil a6 memburuk dibanding baseline.
+- Sequence length 2048 ditolak; recipe 100M tetap 1024.
+
+Eksperimen yang masih dapat dipertimbangkan untuk generasi model berikutnya (bukan
+perubahan yang boleh diterapkan ke run 100M aktif tanpa eksperimen dan checkpoint baru):
+- FIM 0.5 vs 0.9.
+- Vocabulary 32k vs 49k.
 - `rope_theta` lebih besar untuk persiapan konteks 8k.
-- Annealing dengan data edukatif dan tanya-jawab berskor tinggi di 10% akhir training.
+- Mix data dan annealing baru berdasarkan hasil ablasi dan kebutuhan Kawi2.
 
 ## Referensi utama
 
