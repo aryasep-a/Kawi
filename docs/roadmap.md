@@ -62,7 +62,7 @@ Gates (all measured at 20M before locking the recipe):
 - [x] FIM gate (a5-fim0): PASSED — FIM 0.5 kept for 100m (no L2R regression; FIM-0 val 2.9884 vs a0 2.9755)
 - [x] Annealing gate (a6-anneal): FAILED — final val 3.0227 vs a0 2.9755; annealing data-mix rejected for 100m
 - [x] Seq-length gate (a4-seq2048): FAILED — 2048 rejected. bpb overall 1.1530 vs a0 1.1283; id/en/code/tech semua memburuk (git −0.007 ≈ noise); tok_s 84.5k vs 90k (−6%). Run pertama v22 OOM (micro_batch 16 × 2048); re-run 0b6cdf8 micro_batch 8 × grad_accum 16, token/step tetap 524.288. **Keputusan: kawi-100m seq 1024; 4096 gugur.**
-- [x] Measure `tok_s`: 20M ≈ 84.5k–90k tok/s di 2× T4 → kawi-100m (5.2B) ≈ 48–72 jam ≈ 2–3 minggu @ 30 j/minggu
+- [x] Measure `tok_s` pada eksperimen 20M: ≈84.5k–90k tok/s di 2× T4. Angka 48–72 jam untuk 100M adalah estimasi ekstrapolasi awal, bukan throughput 100M yang sudah terukur; gunakan log 100M untuk estimasi aktual.
 
 Decision rule (RESOLVED 2026-12-07): 100M uses **1024** — the seq gate rejected 2048
 (a4: all sources worse, tok_s −6%); 4096 is ruled out.
