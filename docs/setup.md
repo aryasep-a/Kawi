@@ -41,10 +41,12 @@ The corpus and tokenizer preparation phase is complete. The 12 corpus parts and
 11,671,849,461 training tokens are documented in [data-card.md](data-card.md);
 do not rerun `prepare-data` unless a deliberate corpus rebuild is planned.
 
-Kawi-100M pretraining is in progress. The latest recorded report (2026-12-13) is
-6,321 / 10,000 steps (63.2%), approximately 3.31B tokens. This is a dated snapshot,
-not a live checkpoint status. Check `KawiLM/kawi-100m-ckpt` before dispatching or
-changing any training job.
+Kawi-100M pretraining is in progress. The latest recorded session-4 report (2026-12-14) is
+8,406 / 10,000 steps (84.06%), approximately 4.41B / 5.24B tokens, with validation loss 2.3231
+(best so far). Session 4 ended at the time budget after the weekly Kaggle GPU quota was exhausted,
+not because of an error. Remaining work: 1,594 steps (~9.3 GPU hours), planned after quota reset
+on 2026-12-20. This is a dated report, not live checkpoint status. Check `KawiLM/kawi-100m-ckpt`
+before dispatching or changing any training job.
 
 When `summary.json` confirms step 10,000 and final `eval.json` has been reviewed,
 run Actions > `release` > version `0.5.0`, stage `base`. The public release target
