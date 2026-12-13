@@ -35,46 +35,54 @@ are first created by the workflow:
 
 The first session may fail because the secret is not yet attached; re-run the workflow after this step.
 
-## 4. Run order
+## 4. Run order and current state
 
-Data is stored in the private HF dataset `KawiLM/kawi-corpus` (created automatically).
+The corpus and tokenizer preparation phase is complete. The 12 corpus parts and
+11,671,849,461 training tokens are documented in [data-card.md](data-card.md);
+do not rerun `prepare-data` unless a deliberate corpus rebuild is planned.
 
-1. Actions > `prepare-data` > part `py-p00`. The first session also trains the tokenizer from the mixed
-   sample (code/English/Indonesian). Wait for it to finish on Kaggle (check the kernel log).
-2. Continue one at a time: `code-p00` -> `git-p00` -> `tech-p00` -> `en-p00` -> `id-p00`, then
-   the rest (`tech-p01`, `py-p01`, `code-p01`, `en-p01`, `id-p01`, `id-p02`).
-   **Do not run two parts concurrently**: all parts use the same Kaggle kernel
-   (`kawi-prepare`), so a second push would overwrite the first session.
-3. Actions > `pretrain` > Run workflow (after that it runs automatically Monday & Thursday). The kernel refuses
-   to start if any source in `train.mix` has no shards yet.
-4. Once `summary.json` in `KawiLM/kawi-100m-ckpt` shows step 10000:
-   Actions > `release` > version `0.3.0`, stage `base`. The public release goes to `KawiLM/kawi-100m`.
+Kawi-100M pretraining is in progress. The latest recorded report (2026-12-13) is
+6,321 / 10,000 steps (63.2%), approximately 3.31B tokens. This is a dated snapshot,
+not a live checkpoint status. Check `KawiLM/kawi-100m-ckpt` before dispatching or
+changing any training job.
 
-At the end of every pretraining session, `eval.json` contains bpb per source, HumanEval/MBPP pass@1, and
-engineering-field MMLU accuracy (`knowledge`). If you want to compute MMLU manually:
+When `summary.json` confirms step 10,000 and final `eval.json` has been reviewed,
+run Actions > `release` > version `0.5.0`, stage `base`. The public release target
+is `KawiLM/kawi-100m`.
+
+## 5. SFT (Instruct stage)
+
+The SFT v3 converter is implemented in `scripts/convert_sft_v3.py`. It supports
+Dolly 15K, OpenAssistant 1, filtered StackExchange, Indonesian TyDiQA, human-only
+IDK-MRC subsets, and SQuAD v1.1. The no-distillation rule excludes IDK-MRC
+model-generated questions. Converted records carry source/license provenance.
+
+After base pretraining and release gates are handled, assemble and inspect the SFT
+data. Run converters and record actual pair counts per source:
 
 ```bash
-kawi eval-mc --ckpt artifacts/kawi-100m/best.pt --tokenizer artifacts/tokenizer \
-              --tasks mmlu-eng --out artifacts/kawi-100m/eval.json
+python scripts/convert_sft_v3.py --source all
 ```
 
-## 5. SFT (instruct stage)
+Combine only approved converted source files into the intended training input, then
+run `kawi prep-sft` for deduplication and golden-set contamination filtering. Record
+per-source counts, removals, final language mix, format quality, and license metadata.
+The target of approximately 10,000 pairs is a target, not a confirmed retained count.
 
-For now SFT runs manually in a Kaggle GPU notebook:
+Then train and evaluate:
 
 ```bash
-kawi prep-sft data/raw/instruksi.jsonl --out-dir data/processed/sft
-kawi train --config configs/kawi-100m-sft.yaml   # init_from = the pretraining ckpt.pt (not best.pt;
-           # ckpt.pt is saved in full fp32, while best.pt is half-precision fp16 for inference)
+kawi train --config configs/kawi-100m-sft.yaml
 kawi eval --ckpt artifacts/kawi-100m-sft/best.pt --golden data/eval/golden.jsonl \
            --out artifacts/kawi-100m-sft/eval.json
 kawi eval-code --ckpt artifacts/kawi-100m-sft/best.pt --tasks humaneval,mbpp \
            --out artifacts/kawi-100m-sft/eval.json
 ```
 
-Note the comment on the `kawi train` line above: use `ckpt.pt`, not `best.pt`. The SFT
-data format is described in [data/README.md](../data/README.md). Upload `best.pt` + `eval.json`
-to `KawiLM/kawi-100m-instruct-v2-ckpt`, then run `release` with stage `instruct`.
+Use the full-precision pretraining `ckpt.pt` as `init_from`, not inference `best.pt`.
+Review the SFT config's context length and release gate against the final base checkpoint
+before training. Upload verified `best.pt` + `eval.json` to the configured private
+Instruct checkpoint repository, then run `release` with stage `instruct`.
 
 ## 6. Kawi-20M ablation
 

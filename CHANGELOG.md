@@ -2,6 +2,15 @@
 
 ## [Unreleased] - 0.3.2.dev0
 
+### Dokumentasi (2026-12-13)
+- Sinkronisasi README, roadmap, arsitektur, runbook rilis, setup, dan rencana induk
+  dengan status pretraining 100M terakhir yang dilaporkan (6.321/10.000 langkah).
+- Perbarui resep aktif ke tech 25%, FIM 0.5, sequence length 1024, tanpa annealing.
+- Dokumentasikan converter SFT v3 sebagai implementasi yang tersedia, terpisah dari
+  dataset final yang telah lolos preprocessing, fine-tuning, dan evaluasi yang belum
+  terverifikasi.
+- Angka training dicatat sebagai snapshot bertanggal, bukan telemetry live.
+
 ### Diubah (rebranding filosofis)
 - **Arti nama Kawi dirumuskan ulang**, universal: dari *kavi* (Sanskerta) — penyair,
   perumus, orang yang menguasai bahasa sedalam-dalamnya. Kawi = model yang belajar menjadi

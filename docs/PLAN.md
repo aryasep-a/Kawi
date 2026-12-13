@@ -18,7 +18,7 @@ kemampuan, strategi teknis, dan cara mengukur kemajuan. Tahapan per fase ada di
 | Keluarga model | **Kawi Base** (pretraining), **Kawi Instruct** (instruksi), **Kawi Agent** (model + kemampuan alat) |
 | Pengembang | aryasep-a |
 | Lisensi | Kode: MIT. Bobot model: Apache-2.0 |
-| Status | v0.3.2.dev0 — F1 (data & tokenizer) selesai & rilis; F2 selesai (a0-a6; terbaik a3 tech25% val 2.8965); gate F3 SEMUA TERUKUR: FIM 0.5 DIPERTAHANKAN (a5), annealing DITOLAK (a6), seq 2048 DITOLAK (a4, 100m tetap 1024); RESEP 100M FINAL: a3 mix + FIM 0.5 + seq 1024, tanpa annealing → kawi-100m pretrain sedang berjalan. **Skema rilis: v0.5.0 = 100M Base; v1.0.0 = Base + Instruct + eval gate pola sekarang; v1.5.0 = racikan baru yang cari lolos memuaskan (dengan ukuran noise seed). Era 100M selesai di v1.5; era berikutnya (300/500M, corpus & racikan baru) di repo baru `Kawi2` dengan versi restart. Repo di-rename `Kawi` (kapital) setelah F4.** |
+| Status | v0.3.2.dev0 — F1 selesai; corpus HF berisi 11.671.849.461 token train pada 12 part. F2 selesai; resep F3 terkunci: tech 25%, FIM 0.5, seq 1024, tanpa annealing. F3 pretraining 100M sedang berjalan: laporan terakhir 2026-12-13 menunjukkan 6.321/10.000 langkah (63,2%), sekitar 3,31B token; validation loss 2.3745 dan aggregate perplexity 11.11 pada snapshot. SFT converter v3 tersedia untuk enam sumber, tetapi dataset final, fine-tuning, dan evaluasi Instruct belum terverifikasi. **Skema rilis: v0.5.0 = 100M Base; v1.0.0 = Base + Instruct + eval gate; v1.5.0 = recipe baru yang diuji dengan ukuran noise seed. Era berikutnya (300/500M, corpus dan recipe baru) pindah ke repo `Kawi2`.** |
 | Slogan | "From poet to machine." / "Dari penyair, jadi mesin." |
 
 **Kawi adalah model, bukan produk.** Kawi bukan aplikasi chat, bukan kumpulan script atau
@@ -36,19 +36,20 @@ Karakter Kawi sebagai engineer:
 - **Bertanggung jawab**: menolak membantu tindakan yang merugikan (malware, akses tanpa izin), tetapi
   tetap membantu keamanan defensif, audit, dan hardening.
 
-### Status fase (Desember 2026)
+### Status fase (snapshot terakhir: 2026-12-13)
 
-- **F0 Fondasi: selesai.** Autograd NumPy teruji identik dengan PyTorch, arsitektur dan
-  pipeline siap. Audit eksternal dari empat pihak sudah selesai; temuan yang bisa diperbaiki
-  sudah beres, sisanya (butuh GPU) kutunda sampai sesi Kaggle GPU pertama (direkam di log
-  evaluasi `eval/results/`).
-- **F1 Data & tokenizer: selesai.** (corpus rilis di HF, 11.73B token) Persetujuan Terms of Use StarCoderData di Hugging Face
-  adalah gerbang pertamanya.
-- **F2 Ablasi: selesai.** a0-a3 (terbaik a3 tech25%, val loss 2.8965); keputusan final mix
-  100M ditunda ke F3 setelah FIM + annealing gate.
-- **F3-F7 (recipe → 100M → SFT partner → align → deploy): tahap jangka menengah.**
-  Rencana lengkap per fase ada di §9.1.
-
+- **F0 Fondasi: selesai.** Autograd NumPy teruji identik dengan PyTorch; arsitektur dan
+  pipeline fondasi tersedia. Temuan audit yang telah diperbaiki tercatat di changelog.
+- **F1 Data & tokenizer: selesai.** Corpus tersedia di Hugging Face: 11.671.849.461
+  token train pada 12 part; statistik terperinci ada di [data-card.md](data-card.md).
+- **F2 Ablasi: selesai.** Recipe 100M dipilih dari eksperimen terukur: tech 25%, FIM 0.5,
+  seq 1024, tanpa annealing.
+- **F3 Pretraining 100M: berjalan.** Laporan 13 Desember: 6.321/10.000 langkah (63,2%),
+  sekitar 3,31B token; validation loss 2.3745 dan aggregate perplexity 11.11 pada snapshot.
+- **F4 SFT/Instruct: persiapan data berjalan.** Converter v3 tersedia untuk enam sumber.
+  Jumlah pasangan final setelah konversi, deduplikasi, dan contamination check belum
+  tercatat sebagai selesai; fine-tuning dan evaluasi belum terverifikasi.
+- Angka training di atas adalah snapshot bertanggal, bukan status live dari checkpoint privat.
 
 ## 2. Visi
 
@@ -201,7 +202,7 @@ Jalur hibah yang realistis: [TPU Research Cloud](https://sites.research.google/t
 Google memberi akses Cloud TPU gratis untuk peneliti yang mau membagikan hasil risetnya secara
 terbuka. Rilis Kawi-100M yang terdokumentasi rapi adalah portofolio untuk mendaftar.
 
-### 9.1 Rencana F3–F7: menuju "partner ngoding" (2026-12-07)
+### 9.1 Rencana F3–F7: menuju "partner ngoding" (diperbarui 2026-12-13)
 
 Tujuan akhir bukan chatbot: Kawi adalah **partner ngoding** — temen diskusi teknis,
 debugging partner, brainstorm ide, review kode sederhana, planning project. Gaya: santai,
@@ -211,9 +212,9 @@ corpus di awal tetap benar; bahasa Indonesia dan vibe masuk lewat SFT, bukan pre
 
 | Fase | Isi | Gerbang lolos | Durasi |
 |---|---|---|---|
-| F3 recipe | FIM gate 0 vs 0.5 (bpb `py` L2R tidak memburuk); annealing 10% akhir; ukur `tok_s` di sesi Kaggle pertama (estimasi mingguan 100M belum final tanpa ini); keputusan final mix (kandidat: a3 tech25%) | resep terkunci | 1-2 minggu |
-| F4 pretrain kawi-100M | ~5,2 miliar token, 10k step, 2 sesi Kaggle/minggu, checkpoint per sesi + auto-resume | bpb turun stabil semua sumber; HumanEval/MBPP >= target §9 | 4-8 minggu |
-| F5 SFT partner | 50-150 juta token: (a) dialog buatan sendiri min. 1-2k percakapan berkualitas (debugging, diskusi desain, curhat project — gaya yang diinginkan pemilik), (b) percakapan dev publik berlisensi (StackOverflow CC BY-SA, GitHub issues repo MIT/Apache) diformat jadi dialog, (c) koreksi support-kawi, (d) multi-turn dengan kode di tengah obrolan. Rasio awal: 50% code-assist EN, 25% casual partner (id+en), 25% penjelasan konsep | rubrik vibe (tidak kaku, nyambung, tidak template) lolos uji pemilik + 2-3 penilai; tidak ada kemunduran bpb berarti | 3-4 minggu |
+| F3 recipe | Gate FIM, annealing, dan sequence length telah diukur; resep final a3 mix (tech 25%) + FIM 0.5 + seq 1024 + tanpa annealing | resep terkunci | selesai |
+| F4 pretrain Kawi-100M | 10.000 step / 5,24B token; checkpoint berkala + auto-resume. Laporan terakhir 6.321 step (63,2%) dan ±3,31B token pada 2026-12-13 | bpb per sumber stabil/membaik, evaluasi final dan artifact lengkap | berjalan |
+| F5 SFT partner | Converter v3 mendukung Dolly, OpenAssistant, StackExchange, TyDiQA-ID, IDK-MRC human, dan SQuAD v1.1; provenance dan lisensi disimpan. Finalisasi melalui prep-sft masih harus dilakukan | dataset lolos dedup/kontaminasi, language/format gates, lalu SFT + golden/code eval | persiapan |
 | F6 align DPO-lite | Pasangan preferensi dinilai pemilik sendiri (legal: tanpa API/distillation) + koreksi support-kawi + pengalaman pakai sehari-hari | jawaban terpilih konsisten menang >80% pada set evaluasi internal | 2 minggu |
 | F7 deploy & hidup bersama | GGUF Q4 (±60-80MB) via llama.cpp: laptop i3/16GB (±5-15 tok/s) dan HP 8GB (Termux, lambat tapi jalan); integrasi demo arya-site (numpy 20M → GGUF 100M); **pakai Kawi sehari-hari** — tiap jawaban jelek = pasangan DPO baru | semua permukaan (laptop, HP, web) jalan; loop data hidup | 1 minggu |
 
@@ -240,13 +241,13 @@ membandingkan loss dan gradiennya dengan PyTorch untuk blok transformer yang sam
 
 Decoder-only gaya Llama yang ditulis sendiri: RMSNorm pre-norm, RoPE, SwiGLU, Grouped-Query
 Attention, embedding di-tie. Nama modul kompatibel `LlamaForCausalLM`, jadi bobot Kawi bisa
-dijalankan di transformers, llama.cpp, dan Ollama tanpa kode khusus. Konteks 2048 token
-(kode butuh konteks lebih panjang dari prosa). Detail: [architecture.md](architecture.md).
+dijalankan di transformers, llama.cpp, dan Ollama tanpa kode khusus. Konteks model Kawi-100M
+saat ini 1024 token, sesuai gate sequence-length yang menolak 2048. Detail: [architecture.md](architecture.md).
 
 ### 10.3 Tokenizer
 
-BPE byte-level 32.000 token, dilatih dari 500 ribu dokumen campuran: ~45% kode, ~10% tanya-jawab
-teknik, ~17% Inggris, ~28% Indonesia. Indentasi dipertahankan saat normalisasi supaya BPE belajar token spasi/tab.
+BPE byte-level 32.000 token, dilatih dari sampel 120.000 dokumen campuran: kode, tanya-jawab
+teknik, Inggris, dan Indonesia. Rincian corpus dan statistik fertility ada di [data-card.md](data-card.md). Indentasi dipertahankan saat normalisasi supaya BPE belajar token spasi/tab.
 24 token spesial dipesan sejak awal (chat, FIM, antarfile, penalaran, alat, cadangan) karena
 tokenizer **tidak bisa diganti** setelah pretraining dimulai tanpa mengulang dari nol.
 
@@ -257,8 +258,8 @@ tokenizer **tidak bisa diganti** setelah pretraining dimulai tanpa mengulang dar
 | `py` | 18% | [starcoderdata-python-edu](https://huggingface.co/datasets/jon-tow/starcoderdata-python-edu), skor edukatif >= 3 | CC-BY-4.0 |
 | `code` | 20% | [StarCoderData](https://huggingface.co/datasets/bigcode/starcoderdata): 12 bahasa lain | Terms of Use The Stack (gated) |
 | `git` | 7% | StarCoderData: commit (diff + pesan), issue GitHub, notebook Jupyter | sama |
-| `tech` | 15% | [Common Pile Stack Exchange](https://huggingface.co/datasets/common-pile/stackexchange_filtered): 36 situs teknik + Stack Overflow | CC BY-SA |
-| `en` | 25% | FineWeb-Edu dari [SmolLM-Corpus](https://huggingface.co/datasets/HuggingFaceTB/smollm-corpus) | ODC-By 1.0 |
+| `tech` | 25% | [Common Pile Stack Exchange](https://huggingface.co/datasets/common-pile/stackexchange_filtered): 36 situs teknik + Stack Overflow | CC BY-SA |
+| `en` | 15% | FineWeb-Edu dari [SmolLM-Corpus](https://huggingface.co/datasets/HuggingFaceTB/smollm-corpus) | ODC-By 1.0 |
 | `id` | 15% | FineWeb-2 `ind_Latn` + Wikipedia Indonesia | ODC-By 1.0 / CC BY-SA 4.0 |
 
 Kenapa campuran ini, bukan "bahasa dulu baru kode": kode dan teks dilatih bersama sejak awal
@@ -396,7 +397,7 @@ Saran baru untuk arah General-Purpose Engineering Intelligence:
 
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
-| Throughput T4 lebih lambat dari perkiraan | Pretraining > 8 minggu | Ukur `tok_s` sesi pertama; turunkan `max_steps` (rasio token/parameter tetap > 20) |
+| Throughput T4 lebih lambat dari perkiraan | Pretraining > 8 minggu | Pantau `tok_s` aktual pada `log.jsonl` 100M dan hitung ulang jadwal; jangan menganggap estimasi 20M sebagai hasil ukur 100M |
 | Kuota Kaggle berubah / T4x2 dihitung ganda | Jadwal molor | Jadwal `pretrain.yml` diubah ke 1x seminggu; checkpoint aman di HF |
 | Cakupan 12 bidang terlalu luas untuk 100M | Semua bidang dangkal | Depth first, breadth with scale (saran 6); ukur per bidang |
 | Skor HumanEval / MMLU mendekati acak di 100M | Motivasi turun | Target realistis ditulis di depan; pantau bpb per sumber dan golden; skala lewat hibah |
@@ -406,14 +407,21 @@ Saran baru untuk arah General-Purpose Engineering Intelligence:
 | Agent dikerjakan terlalu dini | Fondasi model dikorbankan | Agent baru di F8, wajib lolos gerbang model inti |
 | Kode atau perintah berbahaya dijalankan | Keamanan | Eksekusi hanya di sandbox sekali pakai dengan batas waktu, memori, dan tanpa jaringan |
 
-## 13. Keputusan yang diuji lewat eksperimen
+## 13. Keputusan eksperimen dan pekerjaan tersisa
 
-- Porsi `tech` 10% / 15% / 25% (dampak ke bpb `py`, `tech`, dan MMLU).
-- Porsi Indonesia 10% / 15% / 25%.
-- FIM 0,5 vs 0,9.
-- Vocab 32k vs 49k (efisiensi token kode vs porsi parameter embedding).
+Keputusan recipe untuk Kawi-100M yang sudah diukur:
+- Mix `tech` 25% dipilih dari eksperimen 10% / 15% / 25%.
+- Porsi Indonesia 15% dipertahankan untuk recipe 100M.
+- FIM 0.5 dipertahankan setelah gate FIM.
+- Annealing ditolak setelah hasil a6 memburuk dibanding baseline.
+- Sequence length 2048 ditolak; recipe 100M tetap 1024.
+
+Eksperimen yang masih dapat dipertimbangkan untuk generasi model berikutnya (bukan
+perubahan yang boleh diterapkan ke run 100M aktif tanpa eksperimen dan checkpoint baru):
+- FIM 0.5 vs 0.9.
+- Vocabulary 32k vs 49k.
 - `rope_theta` lebih besar untuk persiapan konteks 8k.
-- Annealing dengan data edukatif dan tanya-jawab berskor tinggi di 10% akhir training.
+- Mix data dan annealing baru berdasarkan hasil ablasi dan kebutuhan Kawi2.
 
 ## Referensi utama
 

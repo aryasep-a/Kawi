@@ -1,15 +1,18 @@
 # Kawi
 
-A from-scratch, bilingual (Indonesian–English) language model — in pretraining.
+A from-scratch, bilingual (Indonesian–English) language model — Kawi-100M pretraining in progress.
 
-Status (2026-12-06): corpus **F1 released** on Hugging Face (11,729,405,914 tokens, 12 shards,
-verifiable per-source gates — [KawiLM/kawi-corpus](https://huggingface.co/datasets/KawiLM/kawi-corpus)).
-**F2 data-mix ablations** at 20M params are **complete** (a0 baseline, a1 id 10%, a2 id 25%,
-a3 tech 25% — best val loss 2.8965), and the F3 recipe gates are measured: **FIM 0.5 kept**
-(a5, no L2R regression), **data annealing rejected** (a6, final val 3.0227 vs a0 2.9755),
-context-length gate rejected 2048 (a4) — 100M stays at seq 1024. Results are documented in
-[docs/experiments/f2-ablation.md](docs/experiments/f2-ablation.md). Next: F3 recipe, then
-pretraining **kawi-100m** (runbook rilis: [docs/release-runbook.md](docs/release-runbook.md)).
+Status snapshot (2026-12-13; latest recorded training report): **6,321 / 10,000 steps (63.2%)**,
+approximately **3.31B / 5.24B training tokens**. The latest reported checkpoint has validation
+loss **2.3745** and aggregate perplexity **11.11**. These are dated snapshot metrics, not live
+telemetry; the checkpoint repository is private. Corpus F1 is released on Hugging Face
+([KawiLM/kawi-corpus](https://huggingface.co/datasets/KawiLM/kawi-corpus), 11,671,849,461 train
+tokens across 12 parts). The 20M recipe ablations and F3 recipe gates are complete: tech 25%,
+FIM 0.5, sequence length 1024, no data annealing. See
+[docs/experiments/f2-ablation.md](docs/experiments/f2-ablation.md) and
+[docs/release-runbook.md](docs/release-runbook.md). SFT dataset converter v3 is implemented;
+dataset assembly, preprocessing, fine-tuning, and release evaluation are not yet reported as
+complete.
 
 Want to try it quickly? You need Python 3.10+ and torch (see Usage):
 
@@ -32,17 +35,17 @@ A quick list of what exists and what doesn't yet.
 
 Working:
 
-- BPE tokenizer and data pipeline (cleaning, FIM, decontamination, sharding).
-- Model architecture, pretraining and SFT, export to Hugging Face Llama format.
-- Bits-per-byte evaluation, execution-based code evaluation, multiple choice, release gate.
+- BPE tokenizer, released 11.67B-token corpus, and data pipeline (cleaning, FIM, decontamination, sharding).
+- Llama-style 100M architecture and locked pretraining recipe.
+- 100M pretraining run underway; latest recorded snapshot: step 6,321 / 10,000.
+- Evaluation tooling: bits-per-byte, execution-based code evaluation, multiple choice, golden set, and release gate.
+- SFT v3 converter for six human-written/curated sources; final preprocessing remains a separate `prep-sft` gate.
 
 Not yet:
 
-- The 100M base model (current checkpoints are 20M-param ablation runs; the
-  a0 checkpoint is public at [KawiLM/kawi-20m-ckpt-a0](https://huggingface.co/KawiLM/kawi-20m-ckpt-a0)
-  with a model card — stripped optimizer state, 82 MB; a1-a3 stay private until F3 locks
-  the recipe).
-- SFT fine-tuning and release; eval gates pass before any release.
+- Completed 100M pretraining and final base evaluation.
+- Public Kawi-100M Base release.
+- SFT dataset finalization, fine-tuning, Instruct evaluation, and release.
 
 ## Release plan
 

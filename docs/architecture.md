@@ -52,7 +52,7 @@ At inference: `kawi generate --prompt "start" --suffix "end"`.
 ## Data mix
 
 `TokenLoader` samples shards per source according to the `train.mix` weights in the config
-(`py` 0.18, `code` 0.20, `git` 0.07, `tech` 0.15, `en` 0.25, `id` 0.15). Source names come from the prefix
+(`py` 0.18, `code` 0.20, `git` 0.07, `tech` 0.25, `en` 0.15, `id` 0.15). Source names come from the prefix
 of the part name (`py-p00` -> `py`). Source details in [data/README.md](../data/README.md).
 
 ## Kawi-100M compute budget
@@ -60,19 +60,21 @@ of the part name (`py-p00` -> `py`). Source details in [data/README.md](../data/
 | Item | Value |
 |---|---|
 | Parameters | 100,092,672 |
-| Context | 2048 tokens |
+| Context | 1024 tokens |
 | Target tokens | 10,000 steps x 524,288 tokens = 5.24 billion (~52 tokens/parameter) |
-| Training FLOP (~6·N·D) | ~3.1 x 10^18 (excluding attention, which grows at 2048 context) |
-| Batch | 4 seq x 2048 x 32 accumulation x 2 GPUs |
-| Sessions | 650 minutes, 2x per week |
+| Training FLOP (~6·N·D) | ~3.1 x 10^18 (excluding attention; context is 1024) |
+| Batch | 8 sequences x 1024 x 32 accumulation x 2 GPUs |
+| Sessions | Up to 650 minutes per Kaggle session; scheduled sessions are automated |
 
-Real throughput for kawi-100m has not been measured yet (20M ablations measured ~90k tok/s on 2x T4). The first session records `tok_s` in `log.jsonl`;
-from that, recompute: `weeks = 5.24e9 / (tok_s x 39,000 seconds x 2 sessions)`. If it turns out
-too slow, lower `max_steps` (e.g. 6,000 = 3.1 billion tokens, still above the Chinchilla ratio
-of ~20 tokens/parameter) rather than shrinking the model.
+The active config is `configs/kawi-100m.yaml`: `micro_batch: 8`, `grad_accum: 32`,
+`max_seq_len: 1024`, and `max_steps: 10000`. The effective token budget is 524,288
+tokens per optimizer step across 2 GPUs.
 
-One more possibility: if the Kaggle quota turns out to count T4x2 as double GPU hours, change the
-`pretrain.yml` schedule to once a week.
+**Progress snapshot (2026-12-13):** latest recorded report shows step 6,321 / 10,000
+(63.2%), approximately 3.31B tokens processed. Reported validation loss is 2.3745 and
+aggregate perplexity is 11.11. These figures are a dated report, not a live checkpoint query.
+Use the private checkpoint repository's `log.jsonl`, `summary.json`, and `eval.json`
+for the authoritative current state and final per-source/benchmark metrics.
 
 ## Kawi-20M (ablation)
 

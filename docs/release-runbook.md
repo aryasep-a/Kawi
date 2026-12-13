@@ -1,9 +1,10 @@
 # Runbook rilis kawi-100m
 
-Semua persiapan sudah selesai sebelum batch dimulai. Dokumen ini adalah daftar langkah
-dari "batch 100m selesai" sampai "publik". Ikuti berurutan; jangan lompat langkah verifikasi.
+Prasyarat teknis rilis telah disiapkan sebelum training. Dokumen ini mencatat status run
+terakhir yang tersedia dan langkah dari training selesai sampai publik. Jangan lewati
+langkah verifikasi.
 
-## Status persiapan (cek terakhir: 2026-12-07)
+## Status proyek (snapshot laporan terakhir: 2026-12-13)
 
 - [x] `configs/kawi-100m.yaml` FINAL — resep terukur: a3 mix (tech 25%) + FIM 0.5 +
       seq 1024 + tanpa annealing; gate code = informasi (±5 poin), gate utama bpb per sumber
@@ -15,23 +16,29 @@ dari "batch 100m selesai" sampai "publik". Ikuti berurutan; jangan lompat langka
 - [x] Workflow pretrain default `CONFIG = configs/kawi-100m.yaml`
 - [x] Temuan review eksternal (eval-code harness, PII scrub, val_mix, SFT best.pt) dibereskan
 - [x] Dokumentasi kegagalan & metodologi lengkap (f2-ablation.md, /about "Failures, kept")
+- [x] SFT converter v3 tersedia untuk enam sumber; lint Ruff bersih pada commit 13 Desember
+- [~] Pretraining 100M: laporan terakhir 6.321 / 10.000 langkah (63,2%), sekitar 3,31B token
+- [ ] Finalisasi pretraining dan verifikasi artifact final belum dikonfirmasi
+- [ ] Dataset SFT final, fine-tuning, dan evaluasi Instruct belum terverifikasi
 
-## Sebelum batch pertama (checklist Arya)
+Catatan checkpoint: laporan 13 Desember mencatat validation loss 2.3745 dan aggregate
+perplexity 11.11. Angka ini bukan status live; gunakan `summary.json`, `eval.json`,
+dan `log.jsonl` pada repo checkpoint privat untuk verifikasi sebelum rilis.
 
-1. Kuota Kaggle: 30 jam/minggu, reset Sabtu UTC. Batch sesi pertama hari Sabtu.
-2. GitHub → Actions → **pretrain** → Run workflow → branch `main` (commit terbaru) →
-   config: `configs/kawi-100m.yaml` → Run. Kernel nge-pin SHA dispatch — pastikan main
-   berisi semua commit persiapan.
-3. Setelah kernel ter-push ke Kaggle: **cek accelerator = GPU T4 x2** (push kernel menimpa
-   setting sesi), dan pastikan dataset `kawi-creds` masih ter-attach.
-4. Auto-resume aktif: kalau sesi 12 jam habis sebelum 10.000 step, batch ulang kernel yang
-   sama — training lanjut dari `ckpt.pt` (state model/optimizer/scaler dipulihkan; aliran
-   data setelah resume berbeda — sah secara statistik, dicatat di docstring train.py).
+## Operasional training (sudah berjalan)
+
+- Resep final: a3 mix (tech 25%), FIM 0.5, sequence length 1024, tanpa annealing.
+- Target: 10.000 langkah / sekitar 5,24B token.
+- Laporan terakhir (13 Desember): 6.321 langkah / 63,2%, sekitar 3,31B token.
+- Auto-resume dan upload checkpoint berkala ditangani oleh kernel; jangan dispatch ulang
+  atau mengubah config tanpa memeriksa state terbaru di repo checkpoint privat.
+- Untuk status aktual, baca `log.jsonl`, `summary.json`, dan `eval.json` di
+  `KawiLM/kawi-100m-ckpt`. Laporan ini bukan telemetry live.
 
 ## Saat batch berjalan
 
-- Estimasi total 10.000 step ≈ 48–72 jam GPU ≈ 2–3 minggu @ 30 jam/minggu (tok_s 20M
-  84.5k–90k; tok_s 100M diukur ulang di sesi pertama dan dipakai untuk re-estimasi).
+- Jangan gunakan estimasi throughput 20M sebagai hasil ukur 100M. Re-estimasi waktu
+  penyelesaian hanya dari throughput aktual pada `log.jsonl` 100M.
 - Per sesi: pantau `log.jsonl` di `KawiLM/kawi-100m-ckpt` (step, loss, tok_s, gnorm).
 - Guard yang sudah terpasang otomatis: resume fingerprint (tokenizer+config hash), NaN stop
   (checkpoint tidak ditimpa saat NaN), checkpoint atomik, upload berkala.
