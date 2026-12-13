@@ -44,15 +44,16 @@ lihat catatan gate di `docs/data-card.md`); Python code fertility
 F1 risk (resolved): the StarCoderData Terms of Use were accepted on Hugging Face in December 2026;
 gated read access is verified. The remaining cost is session time: each part is one Kaggle CPU session.
 
-## F2. Kawi-20M ablation
+## F2. Kawi-20M ablation (complete)
 
-- [x] 20M baseline with the default mix (a0: val loss 2.9755)
-- [ ] FIM 0 vs 0.5 (left-to-right bpb on `py` must not get worse)
-- [x] Indonesian share 10% / 15% / 25% (a1 2.9623 best, a2 3.0746; keep id 15% for 100M)
-- [~] `tech` share 10% / 15% / 25% (a3 running)
-- [ ] Final 10% annealing with educational data vs without
+- [x] Baseline a0 (val loss 2.9755)
+- [x] Indonesian-mix experiments a1/a2; final 100M share remains 15%
+- [x] Technical-Q&A mix a3: tech 25% selected (best reported validation loss 2.8965)
+- [x] FIM gate a5: FIM 0.5 retained; no left-to-right regression recorded
+- [x] Annealing gate a6: rejected (final val loss 3.0227 vs a0 2.9755)
+- [x] Sequence-length gate a4: 2048 rejected; 100M remains at 1024
 
-Gate: the final recipe is chosen based on bpb per source, recorded in `docs/experiments/`.
+Gate: recipe decisions are measured and recorded in `docs/experiments/f2-ablation.md`.
 
 ## F3. Kawi-100M base
 
@@ -66,26 +67,29 @@ Gates (all measured at 20M before locking the recipe):
 Decision rule (RESOLVED 2026-12-07): 100M uses **1024** — the seq gate rejected 2048
 (a4: all sources worse, tok_s −6%); 4096 is ruled out.
 
-- [ ] Pretraining 10,000 steps (~5.2 billion tokens), 2 Kaggle sessions per week
-- [ ] Measure `tok_s` in the first session, recompute the weekly estimate
-- [ ] Eval every session: bpb per source, HumanEval & MBPP pass@1, engineering MMLU
-- [ ] Release `KawiLM/kawi-100m` (safetensors + GGUF + model card)
+- [x] Lock the 100M recipe: tech 25%, FIM 0.5, sequence length 1024, no annealing
+- [~] Pretraining 10,000 steps (~5.24B tokens): latest recorded report is step 6,321 (63.2%), approximately 3.31B tokens processed; completion is not yet verified
+- [ ] Verify final checkpoint artifacts (`summary.json`, `eval.json`, complete `log.jsonl`) and run final evaluation after step 10,000
+- [ ] Release `KawiLM/kawi-100m` (Safetensors + GGUF + model card) after release gates pass
+
+**Latest recorded checkpoint snapshot (2026-12-13):** validation loss 2.3745; aggregate perplexity 11.11. This is a dated report, not a live read of the private checkpoint repository. Per-source results and benchmark scores must be taken from the corresponding checkpoint `eval.json` before making release claims.
 
 Gate (honest target for 100M / 5B tokens): bpb falls steadily on all sources; HumanEval
 pass@1 >= 2%; MBPP pass@1 >= 3%; FIM produces parseable code. Engineering MMLU is recorded
 as a baseline (at 100M it is expected to be near random, 0.25).
 
-F3 risk: T4 throughput for 100M has never been measured (20M measured ~90k tok/s on 2x T4). `tok_s` must be measured in the first 100M Kaggle session before
-the weekly pretraining estimate is considered final.
+F3 operational note: the 100M run is underway. Keep actual throughput, session duration, resume events, and remaining-time estimates sourced from the checkpoint `log.jsonl`; do not reuse the 20M throughput estimate as if it were a measured 100M result.
 
-## F4. Kawi-100M-Instruct (SFT)
+## F4. Kawi-100M-Instruct (SFT preparation)
 
-- [ ] Assemble SFT data without distillation: CommitPackFT, MBPP train, APPS, CodeContests
-- [ ] Write 300-1000 Indonesian examples myself covering the 10 capabilities (coding, debugging,
-      building, evaluating, auditing, testing, designing, optimizing, analyzing, maintaining),
-      some with the `reasoning` field
+- [x] Implement SFT converter v3 for six human-written/curated sources: Dolly 15K, OpenAssistant 1, StackExchange filtered, TyDiQA Indonesian, IDK-MRC human/human_filt only, and SQuAD v1.1
+- [x] Preserve source, subset (where applicable), and license provenance in converted records
+- [x] Enforce no-distillation policy; IDK-MRC model-generated question subset is excluded
+- [ ] Run converters and record actual pair counts per source
+- [ ] Run `kawi prep-sft` for deduplication and golden-set contamination filtering
+- [ ] Verify final retained dataset size, language mix, format quality, and licenses
+- [ ] SFT + golden evaluation + code evaluation
 - [ ] Build HumanEval-ID (manual translation of 164 docstrings)
-- [ ] SFT + golden eval + code eval
 
 Gate: `indonesian_rate` >= 0.8; `format_rate` up from base; HumanEval/MBPP not down
 more than 1 point from base.
