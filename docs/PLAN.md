@@ -18,7 +18,7 @@ kemampuan, strategi teknis, dan cara mengukur kemajuan. Tahapan per fase ada di
 | Keluarga model | **Kawi Base** (pretraining), **Kawi Instruct** (instruksi), **Kawi Agent** (model + kemampuan alat) |
 | Pengembang | aryasep-a |
 | Lisensi | Kode: MIT. Bobot model: Apache-2.0 |
-| Status | v0.3.2.dev0 — F1 (data & tokenizer) selesai & rilis; F2 selesai (a0-a6; terbaik a3 tech25% val 2.8965); gate F3 SEMUA TERUKUR: FIM 0.5 DIPERTAHANKAN (a5), annealing DITOLAK (a6), seq 2048 DITOLAK (a4, 100m tetap 1024); RESEP 100M FINAL: a3 mix + FIM 0.5 + seq 1024, tanpa annealing → kawi-100m pretrain sedang berjalan. **Skema rilis: v0.5.0 = 100M Base; v1.0.0 = Base + Instruct + eval gate pola sekarang; v1.5.0 = racikan baru yang cari lolos memuaskan (dengan ukuran noise seed). Era 100M selesai di v1.5; era berikutnya (300/500M, corpus & racikan baru) di repo baru `Kawi2` dengan versi restart. Repo di-rename `Kawi` (kapital) setelah F4.** |
+| Status | v0.3.2.dev0 — F1 selesai; corpus HF berisi 11.671.849.461 token train pada 12 part. F2 selesai; resep F3 terkunci: tech 25%, FIM 0.5, seq 1024, tanpa annealing. F3 pretraining 100M sedang berjalan: laporan terakhir 2026-12-13 menunjukkan 6.321/10.000 langkah (63,2%), sekitar 3,31B token; validation loss 2.3745 dan aggregate perplexity 11.11 pada snapshot. SFT converter v3 tersedia untuk enam sumber, tetapi dataset final, fine-tuning, dan evaluasi Instruct belum terverifikasi. **Skema rilis: v0.5.0 = 100M Base; v1.0.0 = Base + Instruct + eval gate; v1.5.0 = recipe baru yang diuji dengan ukuran noise seed. Era berikutnya (300/500M, corpus dan recipe baru) pindah ke repo `Kawi2`.** |
 | Slogan | "From poet to machine." / "Dari penyair, jadi mesin." |
 
 **Kawi adalah model, bukan produk.** Kawi bukan aplikasi chat, bukan kumpulan script atau
@@ -36,19 +36,20 @@ Karakter Kawi sebagai engineer:
 - **Bertanggung jawab**: menolak membantu tindakan yang merugikan (malware, akses tanpa izin), tetapi
   tetap membantu keamanan defensif, audit, dan hardening.
 
-### Status fase (Desember 2026)
+### Status fase (snapshot terakhir: 2026-12-13)
 
-- **F0 Fondasi: selesai.** Autograd NumPy teruji identik dengan PyTorch, arsitektur dan
-  pipeline siap. Audit eksternal dari empat pihak sudah selesai; temuan yang bisa diperbaiki
-  sudah beres, sisanya (butuh GPU) kutunda sampai sesi Kaggle GPU pertama (direkam di log
-  evaluasi `eval/results/`).
-- **F1 Data & tokenizer: selesai.** (corpus rilis di HF, 11.73B token) Persetujuan Terms of Use StarCoderData di Hugging Face
-  adalah gerbang pertamanya.
-- **F2 Ablasi: selesai.** a0-a3 (terbaik a3 tech25%, val loss 2.8965); keputusan final mix
-  100M ditunda ke F3 setelah FIM + annealing gate.
-- **F3-F7 (recipe → 100M → SFT partner → align → deploy): tahap jangka menengah.**
-  Rencana lengkap per fase ada di §9.1.
-
+- **F0 Fondasi: selesai.** Autograd NumPy teruji identik dengan PyTorch; arsitektur dan
+  pipeline fondasi tersedia. Temuan audit yang telah diperbaiki tercatat di changelog.
+- **F1 Data & tokenizer: selesai.** Corpus tersedia di Hugging Face: 11.671.849.461
+  token train pada 12 part; statistik terperinci ada di [data-card.md](data-card.md).
+- **F2 Ablasi: selesai.** Recipe 100M dipilih dari eksperimen terukur: tech 25%, FIM 0.5,
+  seq 1024, tanpa annealing.
+- **F3 Pretraining 100M: berjalan.** Laporan 13 Desember: 6.321/10.000 langkah (63,2%),
+  sekitar 3,31B token; validation loss 2.3745 dan aggregate perplexity 11.11 pada snapshot.
+- **F4 SFT/Instruct: persiapan data berjalan.** Converter v3 tersedia untuk enam sumber.
+  Jumlah pasangan final setelah konversi, deduplikasi, dan contamination check belum
+  tercatat sebagai selesai; fine-tuning dan evaluasi belum terverifikasi.
+- Angka training di atas adalah snapshot bertanggal, bukan status live dari checkpoint privat.
 
 ## 2. Visi
 
