@@ -2,10 +2,12 @@
 
 A from-scratch, bilingual (Indonesian–English) language model — Kawi-100M pretraining in progress.
 
-Status snapshot (2026-12-13; latest recorded training report): **6,321 / 10,000 steps (63.2%)**,
-approximately **3.31B / 5.24B training tokens**. The latest reported checkpoint has validation
-loss **2.3745** and aggregate perplexity **11.11**. These are dated snapshot metrics, not live
-telemetry; the checkpoint repository is private. Corpus F1 is released on Hugging Face
+Status snapshot (2026-12-14; latest recorded session-4 report): **8,406 / 10,000 steps (84.06%)**,
+approximately **4.41B / 5.24B training tokens**. The latest reported checkpoint has validation
+loss **2.3231** (best so far). These are dated report metrics, not live telemetry; the checkpoint
+repository is private. Session 4 ended at its time budget after the weekly Kaggle GPU quota was
+exhausted, not because of a training error. The remaining 1,594 steps are estimated at ~9.3 GPU
+hours; the next session is planned after the quota reset on 2026-12-20. Corpus F1 is released on Hugging Face
 ([KawiLM/kawi-corpus](https://huggingface.co/datasets/KawiLM/kawi-corpus), 11,671,849,461 train
 tokens across 12 parts). The 20M recipe ablations and F3 recipe gates are complete: tech 25%,
 FIM 0.5, sequence length 1024, no data annealing. See
@@ -37,7 +39,7 @@ Working:
 
 - BPE tokenizer, released 11.67B-token corpus, and data pipeline (cleaning, FIM, decontamination, sharding).
 - Llama-style 100M architecture and locked pretraining recipe.
-- 100M pretraining run underway; latest recorded snapshot: step 6,321 / 10,000.
+- 100M pretraining run underway; latest recorded snapshot: step 8,406 / 10,000 (84.06%).
 - Evaluation tooling: bits-per-byte, execution-based code evaluation, multiple choice, golden set, and release gate.
 - SFT v3 converter for six human-written/curated sources; final preprocessing remains a separate `prep-sft` gate.
 
