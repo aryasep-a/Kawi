@@ -19,6 +19,7 @@ Target per sumber dikontrol --limit; seleksi kualitas final tetap lewat prep-sft
 
 Jalankan: ~/venv/bin/python scripts/convert_sft_v3.py --source dolly --limit 100
 """
+
 from __future__ import annotations
 
 import argparse
@@ -28,8 +29,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "raw"
 
+
 def _token():
     import os
+
     tok = os.environ.get("HF_TOKEN")
     if not tok:
         gt = Path.home() / ".gh_tokens"
@@ -41,10 +44,12 @@ def _token():
         raise SystemExit("HF_TOKEN tidak ada (~/.gh_tokens atau env)")
     return tok
 
+
 def _parquet_iter(repo, config=None, split="train"):
     """Stream baris parquet pertama yang ada untuk (repo, config, split)."""
     import pyarrow.parquet as pq
     from huggingface_hub import HfApi
+
     api = HfApi(token=_token())
     files = api.list_repo_files(repo, repo_type="dataset")
     sel = [f for f in files if f.endswith(".parquet") and split in f]
@@ -60,6 +65,7 @@ def _parquet_iter(repo, config=None, split="train"):
         rows = [dict(zip(cols, r, strict=False)) for r in zip(*[c.to_pylist() for c in batch.columns], strict=False)]
         yield from rows
 
+
 def _emit(path, pairs, limit):
     n = 0
     with path.open("w", encoding="utf-8") as f:
@@ -71,15 +77,22 @@ def _emit(path, pairs, limit):
     print(f"[ok] {path.name}: {n} pasangan", flush=True)
     return n
 
+
 # ---------------- konverter per sumber ----------------
+
 
 def conv_dolly(limit):
     """dolly-15k: instruction/context/response — human-written (karyawan Databricks)."""
     import json as _json
 
     from huggingface_hub import hf_hub_download
-    local = Path(hf_hub_download("databricks/databricks-dolly-15k", "databricks-dolly-15k.jsonl",
-                                 repo_type="dataset", token=_token()))
+
+    local = Path(
+        hf_hub_download(
+            "databricks/databricks-dolly-15k", "databricks-dolly-15k.jsonl", repo_type="dataset", token=_token()
+        )
+    )
+
     def gen():
         with local.open(encoding="utf-8") as fh:
             for line in fh:
@@ -89,16 +102,21 @@ def conv_dolly(limit):
                     continue
                 ctx = (r.get("context") or "").strip()
                 user = f"{q}\n\nKonteks:\n{ctx}" if ctx else q
-                yield {"messages": [{"role": "user", "content": user},
-                                    {"role": "assistant", "content": a}],
-                       "source": "dolly-15k", "license": "CC BY-SA 3.0"}
+                yield {
+                    "messages": [{"role": "user", "content": user}, {"role": "assistant", "content": a}],
+                    "source": "dolly-15k",
+                    "license": "CC BY-SA 3.0",
+                }
+
     return _emit(OUT / "sft-v3-dolly.jsonl", gen(), limit)
+
 
 def conv_oasst1(limit):
     """oasst1: trees -> percakapan multi-turn; human-written; filter ketat."""
     import gzip
 
     from huggingface_hub import hf_hub_download
+
     fname = "2023-04-12_oasst1.messages.jsonl.gz"
     local = Path(hf_hub_download("OpenAssistant/oasst1", fname, repo_type="dataset", token=_token()))
     msgs, kids = {}, {}
@@ -113,9 +131,11 @@ def conv_oasst1(limit):
             if m.get("parent_id"):
                 kids.setdefault(m["parent_id"], []).append(m["message_id"])
     import random
+
     rng = random.Random(7)
     roots = [mid for mid, m in msgs.items() if not m.get("parent_id")]
     rng.shuffle(roots)
+
     def gen():
         for root in roots:
             chain, cur = [], root
@@ -132,11 +152,14 @@ def conv_oasst1(limit):
                 messages.append({"role": role, "content": m["text"].strip()})
             if len(messages) >= 2 and messages[-1]["role"] == "assistant":
                 yield {"messages": messages, "source": "oasst1", "license": "Apache-2.0"}
+
     return _emit(OUT / "sft-v3-oasst1.jsonl", gen(), limit)
+
 
 def conv_stackexchange(limit):
     """SE filtered -> pasangan Q&A; kolom isi = text (schema: added created id
     metadata source text); konversi deterministik atas corpus sendiri."""
+
     def gen():
         for r in _parquet_iter("common-pile/stackexchange_filtered", split=""):
             text = (r.get("text") or "").strip()
@@ -146,10 +169,14 @@ def conv_stackexchange(limit):
             if len(parts) < 2 or len(parts[1]) < 60:
                 continue
             q, a = parts[0].strip()[:2000], parts[1].strip()[:4000]
-            yield {"messages": [{"role": "user", "content": q},
-                                {"role": "assistant", "content": a}],
-                   "source": "stackexchange", "license": "CC BY-SA 4.0"}
+            yield {
+                "messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a}],
+                "source": "stackexchange",
+                "license": "CC BY-SA 4.0",
+            }
+
     return _emit(OUT / "sft-v3-stackexchange.jsonl", gen(), limit)
+
 
 def _extractive_qa(rows, source, license_str, min_c=80, max_c=4000):
     def gen():
@@ -165,21 +192,33 @@ def _extractive_qa(rows, source, license_str, min_c=80, max_c=4000):
                 continue
             if not (min_c <= len(ctx) <= max_c):
                 continue
-            yield {"messages": [
-                    {"role": "user",
-                     "content": f"Baca teks berikut lalu jawab pertanyaannya.\n\n{ctx}\n\nPertanyaan: {q}"},
-                    {"role": "assistant", "content": text}],
-                   "source": source, "license": license_str}
+            yield {
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": f"Baca teks berikut lalu jawab pertanyaannya.\n\n{ctx}\n\nPertanyaan: {q}",
+                    },
+                    {"role": "assistant", "content": text},
+                ],
+                "source": source,
+                "license": license_str,
+            }
+
     return gen
+
 
 def conv_tydiqa(limit):
     """TyDi QA primary_task subset indonesian — Apache-2.0, QA crowdsourced."""
     rows = []
     import pyarrow.parquet as pq
     from huggingface_hub import HfApi, hf_hub_download
+
     api = HfApi(token=_token())
-    files = sorted(f for f in api.list_repo_files("google-research-datasets/tydiqa", repo_type="dataset")
-                   if f.endswith(".parquet") and "primary" in f and "train" in f)
+    files = sorted(
+        f
+        for f in api.list_repo_files("google-research-datasets/tydiqa", repo_type="dataset")
+        if f.endswith(".parquet") and "primary" in f and "train" in f
+    )
     if not files:
         raise SystemExit("tydiqa primary train parquet tidak ketemu")
     local = Path(hf_hub_download("google-research-datasets/tydiqa", files[0], repo_type="dataset", token=_token()))
@@ -196,10 +235,10 @@ def conv_tydiqa(limit):
             ctx = d.get("context") or ""
             if sa is None or ea is None or ea <= sa:
                 continue
-            rows.append({"context": ctx, "question": d.get("question"),
-                         "answers": {"text": [ctx[sa:ea]]}})
+            rows.append({"context": ctx, "question": d.get("question"), "answers": {"text": [ctx[sa:ea]]}})
     gen = _extractive_qa(rows, "tydiqa-id", "Apache-2.0")
     return _emit(OUT / "sft-v3-tydiqa-id.jsonl", gen(), limit)
+
 
 def conv_idk_mrc(limit):
     """IDK-MRC — HANYA subset human/human_filt (pertanyaan human-written).
@@ -207,9 +246,13 @@ def conv_idk_mrc(limit):
     rows = []
     import pyarrow.parquet as pq
     from huggingface_hub import HfApi, hf_hub_download
+
     api = HfApi(token=_token())
-    files = sorted(f for f in api.list_repo_files("SEACrowd/idk_mrc", repo_type="dataset")
-                   if f.endswith(".parquet") and ("human" in f))
+    files = sorted(
+        f
+        for f in api.list_repo_files("SEACrowd/idk_mrc", repo_type="dataset")
+        if f.endswith(".parquet") and ("human" in f)
+    )
     if not files:
         raise SystemExit("IDK-MRC subset human tidak ketemu — DILARANG fallback ke model_gen")
     local = Path(hf_hub_download("SEACrowd/idk_mrc", files[0], repo_type="dataset", token=_token()))
@@ -220,19 +263,23 @@ def conv_idk_mrc(limit):
             q, ctx, a = d.get("question"), d.get("context"), d.get("answer")
             if not (q and ctx and a):
                 continue
-            rows.append({"context": ctx, "question": q,
-                         "answers": {"text": [a if isinstance(a, str) else str(a)]}})
+            rows.append({"context": ctx, "question": q, "answers": {"text": [a if isinstance(a, str) else str(a)]}})
     gen = _extractive_qa(rows, "idk-mrc-human", "CC BY-SA 4.0")
     return _emit(OUT / "sft-v3-idk-mrc.jsonl", gen(), limit)
+
 
 def conv_squad(limit):
     """SQuAD v1.1 (EN) — CC BY-SA 4.0, QA crowdsourced."""
     rows = []
     import pyarrow.parquet as pq
     from huggingface_hub import HfApi, hf_hub_download
+
     api = HfApi(token=_token())
-    files = sorted(f for f in api.list_repo_files("rajpurkar/squad", repo_type="dataset")
-                   if f.endswith(".parquet") and "plain_text/train" in f)
+    files = sorted(
+        f
+        for f in api.list_repo_files("rajpurkar/squad", repo_type="dataset")
+        if f.endswith(".parquet") and "plain_text/train" in f
+    )
     local = Path(hf_hub_download("rajpurkar/squad", files[0], repo_type="dataset", token=_token()))
     pf = pq.ParquetFile(local)
     # schema squad parquet: ['id','title','context','question','item','item'] —
@@ -242,13 +289,26 @@ def conv_squad(limit):
         for r in zip(*[c.to_pylist() for c in b.columns], strict=False):
             d = dict(zip(names, r, strict=False))
             answers = d[names[-2]]  # kolom 'item' pertama = answers struct
-            rows.append({"context": d.get("context"), "question": d.get("question"),
-                         "answers": {"text": list(answers.get("text") or [])}})
+            rows.append(
+                {
+                    "context": d.get("context"),
+                    "question": d.get("question"),
+                    "answers": {"text": list(answers.get("text") or [])},
+                }
+            )
     gen = _extractive_qa(rows, "squad-v11", "CC BY-SA 4.0")
     return _emit(OUT / "sft-v3-squad.jsonl", gen(), limit)
 
-CONVERTERS = {"dolly": conv_dolly, "oasst1": conv_oasst1, "stackexchange": conv_stackexchange,
-              "tydiqa-id": conv_tydiqa, "idk-mrc": conv_idk_mrc, "squad": conv_squad}
+
+CONVERTERS = {
+    "dolly": conv_dolly,
+    "oasst1": conv_oasst1,
+    "stackexchange": conv_stackexchange,
+    "tydiqa-id": conv_tydiqa,
+    "idk-mrc": conv_idk_mrc,
+    "squad": conv_squad,
+}
+
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
@@ -261,6 +321,7 @@ def main():
     for s in targets:
         total += CONVERTERS[s](a.limit)
     print(f"TOTAL: {total} pasangan -> {OUT} (lanjut: kawi prep-sft utk dedup+kontaminasi)")
+
 
 if __name__ == "__main__":
     main()
