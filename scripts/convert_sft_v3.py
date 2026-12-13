@@ -57,7 +57,7 @@ def _parquet_iter(repo, config=None, split="train"):
     pf = pq.ParquetFile(local)
     cols = pf.schema.names
     for batch in pf.iter_batches(batch_size=1000):
-        rows = [dict(zip(cols, r)) for r in zip(*[c.to_pylist() for c in batch.columns])]
+        rows = [dict(zip(cols, r, strict=False)) for r in zip(*[c.to_pylist() for c in batch.columns], strict=False)]
         yield from rows
 
 def _emit(path, pairs, limit):
@@ -185,13 +185,14 @@ def conv_tydiqa(limit):
     local = Path(hf_hub_download("google-research-datasets/tydiqa", files[0], repo_type="dataset", token=_token()))
     pf = pq.ParquetFile(local)
     for b in pf.iter_batches(batch_size=1000):
-        for r in zip(*[c.to_pylist() for c in b.columns]):
-            d = dict(zip(pf.schema.names, r))
+        for r in zip(*[c.to_pylist() for c in b.columns], strict=False):
+            d = dict(zip(pf.schema.names, r, strict=False))
             if d.get("lang") != "indonesian":
                 continue
             ann = d.get("annotations") or {}
             spans = (ann.get("span") or {}) if isinstance(ann, dict) else {}
-            sa = spans.get("span_start"); ea = spans.get("span_end")
+            sa = spans.get("span_start")
+            ea = spans.get("span_end")
             ctx = d.get("context") or ""
             if sa is None or ea is None or ea <= sa:
                 continue
@@ -214,8 +215,8 @@ def conv_idk_mrc(limit):
     local = Path(hf_hub_download("SEACrowd/idk_mrc", files[0], repo_type="dataset", token=_token()))
     pf = pq.ParquetFile(local)
     for b in pf.iter_batches(batch_size=1000):
-        for r in zip(*[c.to_pylist() for c in b.columns]):
-            d = dict(zip(pf.schema.names, r))
+        for r in zip(*[c.to_pylist() for c in b.columns], strict=False):
+            d = dict(zip(pf.schema.names, r, strict=False))
             q, ctx, a = d.get("question"), d.get("context"), d.get("answer")
             if not (q and ctx and a):
                 continue
@@ -238,8 +239,8 @@ def conv_squad(limit):
     # ada dua kolom 'item' (answers struct + title), jadi akses by index, bukan nama
     for b in pf.iter_batches(batch_size=1000):
         names = pf.schema.names
-        for r in zip(*[c.to_pylist() for c in b.columns]):
-            d = dict(zip(names, r))
+        for r in zip(*[c.to_pylist() for c in b.columns], strict=False):
+            d = dict(zip(names, r, strict=False))
             answers = d[names[-2]]  # kolom 'item' pertama = answers struct
             rows.append({"context": d.get("context"), "question": d.get("question"),
                          "answers": {"text": list(answers.get("text") or [])}})
