@@ -30,16 +30,16 @@ def test_config_placeholder_dokumentasi_jelas() -> None:
 
 
 def test_workflow_sed_substitusi_match() -> None:
-    # FIX SFT-05: ekspresi sed harus tanpa backslash sebelum anchor — dulu `\\\$`
-    # membuat substitusi REF/CONFIG tidak pernah terjadi.
+    # FIX SFT-05: substitusi wajib match. Nilai CONFIG/DATA_REPO mengandung "/" —
+    # delimiter sed wajib bukan "/" (dulu error "unknown option to `s'").
     for line in SFT_WORKFLOW.splitlines():
         if line.lstrip().startswith("sed -i") and ("KAWI_REF" in line or "KAWI_CONFIG" in line):
             assert ".*KAWI_REF\\\\" not in line and ".*KAWI_CONFIG" not in line
-            assert re.match(r'.*sed -i "s/\^(REF|CONFIG_[AB]) = \.\*/', line)
+            assert re.match(r'.*sed -i "s[@#]\^(REF|CONFIG_[AB]) = \.\*[@#]', line)
     # dan substitusi wajib dipanggil untuk ketiganya
-    assert SFT_WORKFLOW.count("sed -i \"s/^REF = .*/") == 1
-    assert SFT_WORKFLOW.count("sed -i \"s/^CONFIG_A = .*/") == 1
-    assert SFT_WORKFLOW.count("sed -i \"s/^CONFIG_B = .*/") == 1
+    assert SFT_WORKFLOW.count('sed -i "s@^REF = .*@') == 1
+    assert SFT_WORKFLOW.count('sed -i "s@^CONFIG_A = .*@') == 1
+    assert SFT_WORKFLOW.count('sed -i "s@^CONFIG_B = .*@') == 1
 
 
 def test_workflow_pin_ke_github_sha() -> None:
