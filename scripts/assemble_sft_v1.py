@@ -49,21 +49,25 @@ def main():
     stats: dict = {"per_source": {}}
     rows = []
     for src, path in FILES.items():
+        print(f"[{src}] baca raw...", flush=True)
         raw = list(read_jsonl(path))
         cap = CAPS[src]
         if cap is not None and len(raw) > cap * 2:
             raw = random.Random(a.seed).sample(raw, cap * 2)  # oversample 2x utk buffer filter
+        print(f"[{src}] clean ({len(raw)} raw, cap={cap})...", flush=True)
         cleaned = list(clean_records(raw, stats=stats))
+        print(f"[{src}] clean -> {len(cleaned)}", flush=True)
         deduped = dedup_records(cleaned)
+        print(f"[{src}] dedup -> {len(deduped)}", flush=True)
         if cap is not None and len(deduped) > cap:
             deduped = random.Random(a.seed).sample(deduped, cap)
-        stats["per_source"][src] = {
-            "raw": len(raw),
-            "clean": len(cleaned),
-            "dedup_full": len(dedup_records(cleaned[:5000])) if cap is None else len(dedup_records(cleaned)),
-            "kept": len(deduped),
-        }
+        stats["per_source"][src] = {"raw": len(raw), "clean": len(cleaned), "kept": len(deduped)}
         rows.extend(deduped)
+        del cleaned, deduped, raw
+        import gc
+
+        gc.collect()
+        print(f"[{src}] selesai, total sementara {len(rows)}", flush=True)
 
     # dedup hash global (persis saja — murah)
     seen, rows2 = set(), []

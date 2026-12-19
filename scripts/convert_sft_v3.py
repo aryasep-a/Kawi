@@ -138,8 +138,8 @@ def conv_oasst1(limit):
 
     def gen():
         for root in roots:
-            chain, cur = [], root
-            while cur in kids:
+            chain, cur = [msgs[root]], root  # root (promptor/user) WAJIB ikut — kalau tidak,
+            while cur in kids:  # percakapan mulai dari assistant dan ditolak _valid
                 cur = rng.choice(kids[cur])
                 chain.append(msgs[cur])
             if len(chain) < 2:
