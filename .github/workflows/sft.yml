@@ -1,0 +1,83 @@
+# SFT Kawi-100M v1.0 di Kaggle GPU (2x T4) — END-TO-END otomatis:
+# kernel mengonversi data, assemble (dedup + kontaminasi), training 2 tahap
+# (A: data luar 2 epoch, B: anneal human-only 3 epoch), sampel, upload HF.
+# Jalankan manual: Actions -> sft -> Run workflow. Tidak ada cron (boros kredit).
+name: sft
+
+on:
+  workflow_dispatch:
+    inputs:
+      config_a:
+        description: "Path config tahap A (kosongkan untuk default)"
+        type: string
+        default: ""
+      config_b:
+        description: "Path config tahap B anneal (kosongkan untuk default)"
+        type: string
+        default: ""
+
+concurrency: sft
+
+# NOTE: dataset kawi-creds holds HF_TOKEN. It is PRIVATE (verified 4 Dec 2026).
+
+permissions:
+  contents: read
+
+jobs:
+  push-kernel:
+    runs-on: ubuntu-latest
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      CONFIG_A: ${{ github.event.inputs.config_a || 'configs/kawi-100m-sft-v1.yaml' }}
+      CONFIG_B: ${{ github.event.inputs.config_b || 'configs/kawi-100m-sft-v1-anneal.yaml' }}
+    steps:
+      - name: Cek secrets
+        id: check
+        run: |
+          if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_API_TOKEN" ]; then
+            echo "Secrets KAGGLE_USERNAME / KAGGLE_API_TOKEN belum diisi, SFT dilewati." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.check.outputs.ok == 'true'
+      - run: pip install kaggle
+      - name: Siapkan dataset kredensial HF
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "Secret HF_TOKEN kosong." >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          d=/tmp/kawi-creds && mkdir -p "$d"
+          printf '%s' "$HF_TOKEN" > "$d/hf_token.txt"
+          cat > "$d/dataset-metadata.json" <<EOF
+          {"title": "kawi-creds", "id": "${KAGGLE_USERNAME}/kawi-creds", "isPrivate": true, "licenses": [{"name": "CC0-1.0"}]}
+          EOF
+          if kaggle datasets create -p "$d" --dir-mode zip 2>/dev/null; then
+            echo "Dataset kawi-creds dibuat."
+          else
+            kaggle datasets version -p "$d" -m "update token" --dir-mode zip
+          fi
+        if: steps.check.outputs.ok == 'true'
+      - name: Lewati jika sesi sebelumnya masih jalan
+        id: status
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          s=$(kaggle kernels status "${KAGGLE_USERNAME}/kawi-sft" 2>&1 || true)
+          echo "status: $s"
+          case "$s" in
+            *RUNNING*|*QUEUED*) echo "run=false" >> "$GITHUB_OUTPUT"; echo "Sesi sebelumnya masih jalan." >> "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "run=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - name: Push kernel
+        if: steps.status.outputs.run == 'true'
+        run: |
+          d=kaggle/sft
+          sed -i "s#KAGGLE_USERNAME#${KAGGLE_USERNAME}#" $d/kernel-metadata.json
+          sed -i "s#^REF = .*KAWI_REF\\\$#REF = \"${GITHUB_SHA}\"#" $d/run.py
+          sed -i "s#^CONFIG_A = .*KAWI_CONFIG_A\\\$#CONFIG_A = \"${CONFIG_A}\"#" $d/run.py
+          sed -i "s#^CONFIG_B = .*KAWI_CONFIG_B\\\$#CONFIG_B = \"${CONFIG_B}\"#" $d/run.py
+          grep -nE "^(REF|CONFIG_A|CONFIG_B) =" $d/run.py
+          kaggle kernels push -p $d
+          echo "Sesi SFT dikirim ke Kaggle. Pantau di kaggle.com/code/${KAGGLE_USERNAME}/kawi-sft" >> "$GITHUB_STEP_SUMMARY"
