@@ -241,15 +241,14 @@ def conv_tydiqa(limit):
         fname = f"primary_task/train-{s:05d}-of-{n_shards:05d}.parquet"
         local = Path(hf_hub_download("google-research-datasets/tydiqa", fname, repo_type="dataset", token=token))
         pf = pq.ParquetFile(local)
-        names = pf.schema.names
-        idx = {n: [i for i, x in enumerate(names) if x == n] for n in set(names)}
         for b in pf.iter_batches(batch_size=4096):
             cols = [c.to_pylist() for c in b.columns]
+            names = b.schema.names  # pf.schema.names salah (nama nested), pakai batch schema
             langs = cols[names.index("language")]
-            qcol = cols[idx["question_text"][0]]
-            pacs = cols[idx["passage_answer_candidates"][0]]
-            anns = cols[idx["annotations"][0]]
-            docs = cols[idx["document_plaintext"][0]]
+            qcol = cols[names.index("question_text")]
+            pacs = cols[names.index("passage_answer_candidates")]
+            anns = cols[names.index("annotations")]
+            docs = cols[names.index("document_plaintext")]
             for i, lang in enumerate(langs):
                 if lang != "indonesian":
                     continue
