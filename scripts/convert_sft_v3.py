@@ -117,7 +117,7 @@ def conv_oasst1(limit):
 
     from huggingface_hub import hf_hub_download
 
-    fname = "2023-04-12_oasst1.messages.jsonl.gz"
+    fname = "2023-04-12_oasst_ready.messages.jsonl.gz"
     local = Path(hf_hub_download("OpenAssistant/oasst1", fname, repo_type="dataset", token=_token()))
     msgs, kids = {}, {}
     with gzip.open(local, "rt", encoding="utf-8") as fh:
@@ -157,23 +157,43 @@ def conv_oasst1(limit):
 
 
 def conv_stackexchange(limit):
-    """SE filtered -> pasangan Q&A; kolom isi = text (schema: added created id
-    metadata source text); konversi deterministik atas corpus sendiri."""
+    """SE filtered (common-pile/stackexchange_filtered) -> pasangan Q&A.
+    Format repo: stackexchange-dolma-NNNN.json.gz, JSONL Dolma per baris
+    {id, text, ...}. Konversi deterministik atas corpus sendiri (CC BY-SA)."""
+    import gzip
+    import json as _json
+
+    from huggingface_hub import HfApi, hf_hub_download
+
+    api = HfApi(token=_token())
+    files = sorted(
+        f
+        for f in api.list_repo_files("common-pile/stackexchange_filtered", repo_type="dataset")
+        if f.endswith(".json.gz")
+    )
+    if not files:
+        raise SystemExit("stackexchange_filtered: tidak ada file json.gz")
 
     def gen():
-        for r in _parquet_iter("common-pile/stackexchange_filtered", split=""):
-            text = (r.get("text") or "").strip()
-            if len(text) < 120:
-                continue
-            parts = text.split("\n\n", 1)
-            if len(parts) < 2 or len(parts[1]) < 60:
-                continue
-            q, a = parts[0].strip()[:2000], parts[1].strip()[:4000]
-            yield {
-                "messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a}],
-                "source": "stackexchange",
-                "license": "CC BY-SA 4.0",
-            }
+        for fname in files:
+            local = Path(
+                hf_hub_download("common-pile/stackexchange_filtered", fname, repo_type="dataset", token=_token())
+            )
+            with gzip.open(local, "rt", encoding="utf-8") as fh:
+                for line in fh:
+                    r = _json.loads(line)
+                    text = (r.get("text") or "").strip()
+                    if len(text) < 120:
+                        continue
+                    parts = text.split("\n\n", 1)
+                    if len(parts) < 2 or len(parts[1]) < 60:
+                        continue
+                    q, a = parts[0].strip()[:2000], parts[1].strip()[:4000]
+                    yield {
+                        "messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a}],
+                        "source": "stackexchange",
+                        "license": "CC BY-SA 4.0",
+                    }
 
     return _emit(OUT / "sft-v3-stackexchange.jsonl", gen(), limit)
 
@@ -208,62 +228,82 @@ def _extractive_qa(rows, source, license_str, min_c=80, max_c=4000):
 
 
 def conv_tydiqa(limit):
-    """TyDi QA primary_task subset indonesian — Apache-2.0, QA crowdsourced."""
-    rows = []
+    """TyDi QA primary_task subset indonesian — Apache-2.0, QA crowdsourced.
+    Parquet 12 shard; kolom diakses by INDEX karena banyak kolom bernama
+    'element'. Jawaban = passage_answer_candidates[annotations.passage_answer_candidate_index]."""
     import pyarrow.parquet as pq
-    from huggingface_hub import HfApi, hf_hub_download
+    from huggingface_hub import hf_hub_download
 
-    api = HfApi(token=_token())
-    files = sorted(
-        f
-        for f in api.list_repo_files("google-research-datasets/tydiqa", repo_type="dataset")
-        if f.endswith(".parquet") and "primary" in f and "train" in f
-    )
-    if not files:
-        raise SystemExit("tydiqa primary train parquet tidak ketemu")
-    local = Path(hf_hub_download("google-research-datasets/tydiqa", files[0], repo_type="dataset", token=_token()))
-    pf = pq.ParquetFile(local)
-    for b in pf.iter_batches(batch_size=1000):
-        for r in zip(*[c.to_pylist() for c in b.columns], strict=False):
-            d = dict(zip(pf.schema.names, r, strict=False))
-            if d.get("lang") != "indonesian":
-                continue
-            ann = d.get("annotations") or {}
-            spans = (ann.get("span") or {}) if isinstance(ann, dict) else {}
-            sa = spans.get("span_start")
-            ea = spans.get("span_end")
-            ctx = d.get("context") or ""
-            if sa is None or ea is None or ea <= sa:
-                continue
-            rows.append({"context": ctx, "question": d.get("question"), "answers": {"text": [ctx[sa:ea]]}})
+    token = _token()
+    rows = []
+    n_shards = 12
+    for s in range(n_shards):
+        fname = f"primary_task/train-{s:05d}-of-{n_shards:05d}.parquet"
+        local = Path(hf_hub_download("google-research-datasets/tydiqa", fname, repo_type="dataset", token=token))
+        pf = pq.ParquetFile(local)
+        names = pf.schema.names
+        idx = {n: [i for i, x in enumerate(names) if x == n] for n in set(names)}
+        for b in pf.iter_batches(batch_size=4096):
+            cols = [c.to_pylist() for c in b.columns]
+            langs = cols[names.index("language")]
+            qcol = cols[idx["question_text"][0]]
+            pacs = cols[idx["passage_answer_candidates"][0]]
+            anns = cols[idx["annotations"][0]]
+            docs = cols[idx["document_plaintext"][0]]
+            for i, lang in enumerate(langs):
+                if lang != "indonesian":
+                    continue
+                ctx = (docs[i] or "").strip()
+                q = (qcol[i] or "").strip()
+                ann = anns[i] or {}
+                pa_idx = (ann.get("passage_answer_candidate_index") or [None])[0]
+                pac = pacs[i] or {}
+                starts = pac.get("plaintext_start_byte") or []
+                ends = pac.get("plaintext_end_byte") or []
+                if pa_idx is None or pa_idx < 0 or pa_idx >= len(starts):
+                    continue
+                sa, ea = starts[pa_idx], ends[pa_idx]
+                if sa is None or ea is None or ea <= sa or not ctx or not q:
+                    continue
+                # byte offset dari HF adalah byte (UTF-8); slice byte lalu decode
+                ans_bytes = ctx.encode("utf-8")[sa:ea]
+                text = ans_bytes.decode("utf-8", errors="ignore").strip()
+                if not text:
+                    continue
+                rows.append({"context": ctx, "question": q, "answers": {"text": [text]}})
     gen = _extractive_qa(rows, "tydiqa-id", "Apache-2.0")
     return _emit(OUT / "sft-v3-tydiqa-id.jsonl", gen(), limit)
 
 
 def conv_idk_mrc(limit):
     """IDK-MRC — HANYA subset human/human_filt (pertanyaan human-written).
-    subset model_gen (QG model) DILARANG masuk (aturan keras no-distillation)."""
-    rows = []
-    import pyarrow.parquet as pq
-    from huggingface_hub import HfApi, hf_hub_download
+    subset model_gen (QG model) DILARANG masuk (aturan keras no-distillation).
+    Sumber: repo resmi GitHub rifkiaputri/IDK-MRC, direktori dataset/idk_mrc/
+    (subset human). Direktori dataset/baseline/ (human_filt/model_gen) TIDAK
+    diunduh sama sekali."""
+    import json as _json
 
-    api = HfApi(token=_token())
-    files = sorted(
-        f
-        for f in api.list_repo_files("SEACrowd/idk_mrc", repo_type="dataset")
-        if f.endswith(".parquet") and ("human" in f)
-    )
-    if not files:
-        raise SystemExit("IDK-MRC subset human tidak ketemu — DILARANG fallback ke model_gen")
-    local = Path(hf_hub_download("SEACrowd/idk_mrc", files[0], repo_type="dataset", token=_token()))
-    pf = pq.ParquetFile(local)
-    for b in pf.iter_batches(batch_size=1000):
-        for r in zip(*[c.to_pylist() for c in b.columns], strict=False):
-            d = dict(zip(pf.schema.names, r, strict=False))
-            q, ctx, a = d.get("question"), d.get("context"), d.get("answer")
-            if not (q and ctx and a):
-                continue
-            rows.append({"context": ctx, "question": q, "answers": {"text": [a if isinstance(a, str) else str(a)]}})
+    local_dir = Path(__file__).resolve().parent.parent / "data" / "raw" / "idk-mrc"
+    rows = []
+    for name in ("train.json", "valid.json"):
+        p = local_dir / name
+        if not p.exists():
+            raise SystemExit(
+                f"IDK-MRC: {name} tidak ada di data/raw/idk-mrc — unduh HANYA "
+                "dataset/idk_mrc/ dari github.com/rifkiaputri/IDK-MRC (subset human). "
+                "DILARANG memakai dataset/baseline/model_gen."
+            )
+        data = _json.loads(p.read_text())
+        for art in data:
+            for qa in art.get("qas", []):
+                answers = qa.get("answers") or []
+                rows.append(
+                    {
+                        "context": art.get("context", ""),
+                        "question": qa.get("question", ""),
+                        "answers": {"text": [a.get("text", "") for a in answers]},
+                    }
+                )
     gen = _extractive_qa(rows, "idk-mrc-human", "CC BY-SA 4.0")
     return _emit(OUT / "sft-v3-idk-mrc.jsonl", gen(), limit)
 
