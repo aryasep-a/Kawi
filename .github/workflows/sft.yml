@@ -60,19 +60,10 @@ jobs:
             kaggle datasets version -p "$d" -m "update token" --dir-mode zip
           fi
         if: steps.check.outputs.ok == 'true'
-      - name: Lewati jika sesi sebelumnya masih jalan
-        id: status
-        if: steps.check.outputs.ok == 'true'
+      - name: Push kernel (selalu — push versi baru menendang antrean QUEUED)
         run: |
           s=$(kaggle kernels status "${KAGGLE_USERNAME}/kawi-sft" 2>&1 || true)
-          echo "status: $s"
-          case "$s" in
-            *RUNNING*|*QUEUED*) echo "run=false" >> "$GITHUB_OUTPUT"; echo "Sesi sebelumnya masih jalan." >> "$GITHUB_STEP_SUMMARY" ;;
-            *) echo "run=true" >> "$GITHUB_OUTPUT" ;;
-          esac
-      - name: Push kernel
-        if: steps.status.outputs.run == 'true'
-        run: |
+          echo "status sebelum push: $s"
           d=kaggle/sft
           sed -i "s#KAGGLE_USERNAME#${KAGGLE_USERNAME}#" $d/kernel-metadata.json
           sed -i "s#^REF = .*KAWI_REF\\\$#REF = \"${GITHUB_SHA}\"#" $d/run.py
