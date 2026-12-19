@@ -12,7 +12,9 @@ quota (weekly reset Saturday UTC). Corpus F1 is released on Hugging Face
 tokens across 12 parts). The 20M recipe ablations and F3 recipe gates are complete: tech 25%,
 FIM 0.5, sequence length 1024, no data annealing. See
 [docs/experiments/f2-ablation.md](docs/experiments/f2-ablation.md) and
-[docs/release-runbook.md](docs/release-runbook.md).
+[docs/release-runbook.md](docs/release-runbook.md). The SFT execution path — dispatch,
+monitoring, eval gate, Instruct release, failure playbook — is documented step by step in
+[docs/runbook-sft.md](docs/runbook-sft.md).
 
 Want to try it quickly? You need Python 3.10+ and torch (see Usage):
 
