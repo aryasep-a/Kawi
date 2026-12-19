@@ -18,7 +18,7 @@ kemampuan, strategi teknis, dan cara mengukur kemajuan. Tahapan per fase ada di
 | Keluarga model | **Kawi Base** (pretraining), **Kawi Instruct** (instruksi), **Kawi Agent** (model + kemampuan alat) |
 | Pengembang | aryasep-a |
 | Lisensi | Kode: MIT. Bobot model: Apache-2.0 |
-| Status | v0.3.2.dev0 — F1 selesai; corpus HF berisi 11.671.849.461 token train pada 12 part. F2 selesai; resep F3 terkunci: tech 25%, FIM 0.5, seq 1024, tanpa annealing. F3 pretraining 100M sedang berjalan: laporan sesi 4 (2026-12-14) menunjukkan 8.406/10.000 langkah (84,06%), sekitar 4,41B/5,24B token; validation loss 2.3231 (terbaik sejauh ini). Sesi berhenti karena time budget setelah kuota GPU mingguan Kaggle habis, bukan error; tersisa 1.594 langkah (~9,3 jam GPU), direncanakan setelah reset kuota 2026-12-20. SFT converter v3 tersedia untuk enam sumber, tetapi dataset final, fine-tuning, dan evaluasi Instruct belum terverifikasi. **Skema rilis: v0.5.0 = 100M Base; v1.0.0 = Base + Instruct + eval gate; v1.5.0 = recipe baru yang diuji dengan ukuran noise seed. Era berikutnya (300/500M, corpus dan recipe baru) pindah ke repo `Kawi2`.** |
+| Status | **v0.5.0-Base DIRILIS 2026-12-19** — pretraining 100M tuntas 10.000/10.000 langkah (5,24B token; val 2.3052, bpb 0.8909; HF `KawiLM/kawi-100m` publik Apache-2.0). Pondasi SFT v1.0 siap (converter v3, dataset assembled 10.108 pasangan 0 dup/0 kontaminasi, kernel Kaggle + workflow dispatch). Berikutnya: jalankan SFT (tahap A+B) -> eval gate -> rilis Instruct v1.0.0. **Skema rilis: v0.5.0 = 100M Base (tuntas); v1.0.0 = Base + Instruct + eval gate; v1.5.0 = recipe baru yang diuji dengan ukuran noise seed. Era berikutnya (300/500M, corpus dan recipe baru) pindah ke repo terpisah.** |
 | Slogan | "From poet to machine." / "Dari penyair, jadi mesin." |
 
 **Kawi adalah model, bukan produk.** Kawi bukan aplikasi chat, bukan kumpulan script atau
@@ -44,11 +44,11 @@ Karakter Kawi sebagai engineer:
   token train pada 12 part; statistik terperinci ada di [data-card.md](data-card.md).
 - **F2 Ablasi: selesai.** Recipe 100M dipilih dari eksperimen terukur: tech 25%, FIM 0.5,
   seq 1024, tanpa annealing.
-- **F3 Pretraining 100M: berjalan.** Laporan 13 Desember: 6.321/10.000 langkah (63,2%),
-  sekitar 3,31B token; validation loss 2.3745 dan aggregate perplexity 11.11 pada snapshot.
-- **F4 SFT/Instruct: persiapan data berjalan.** Converter v3 tersedia untuk enam sumber.
-  Jumlah pasangan final setelah konversi, deduplikasi, dan contamination check belum
-  tercatat sebagai selesai; fine-tuning dan evaluasi belum terverifikasi.
+- **F3 Pretraining 100M: SELESAI** — 10.000/10.000 langkah, 5,24B token, val 2.3052,
+  bpb 0.8909; rilis v0.5.0 di HF (19 Des 2026).
+- **F4 SFT/Instruct: pondasi siap.** Converter v3 + assemble selesai (10.108 pasangan,
+  0 duplikat, 0 kontaminasi golden); kernel Kaggle + workflow dispatch siap. Fine-tuning
+  dan evaluasi belum dijalankan.
 - Angka training di atas adalah snapshot bertanggal, bukan status live dari checkpoint privat.
 
 ## 2. Visi

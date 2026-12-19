@@ -3,6 +3,8 @@
 # Urutan disarankan: stage=tokenizer sekali dulu (±1 jam), lalu tiap part dengan stage=prepare.
 # Urutan part: py-p00, code-p00, git-p00, en-p00, id-p00, lalu sisanya (lihat data/README.md).
 # Catatan Kaggle: sesi CPU dibatasi 12 jam; kernel yang lewat batas di-stop (exit 137).
+# STATUS: korpus pretraining selesai (11,67B token, 14 part) — workflow ini dipertahankan
+# hanya untuk regenerate shard jika diperlukan.
 name: prepare-data
 
 on:
@@ -32,16 +34,22 @@ jobs:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
       DATA_REPO: ${{ vars.KAWI_DATA_REPO || 'KawiLM/kawi-corpus' }}
-      KAWI_PART: ${{ inputs.part }}
-      KAWI_STAGE: ${{ inputs.stage }}
+      PART: ${{ inputs.part }}
+      STAGE: ${{ inputs.stage }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Cek secrets
+        id: check
         run: |
           if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_API_TOKEN" ]; then
-            echo "Secrets KAGGLE_USERNAME / KAGGLE_API_TOKEN belum diisi." >> "$GITHUB_STEP_SUMMARY"; exit 1
+            echo "Secrets KAGGLE_USERNAME / KAGGLE_API_TOKEN belum diisi." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.check.outputs.ok == 'true'
       - run: pip install kaggle
+        if: steps.check.outputs.ok == 'true'
       - name: Siapkan dataset kredensial HF
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -57,15 +65,16 @@ jobs:
           else
             kaggle datasets version -p "$d" -m "update token" --dir-mode zip
           fi
-
+        if: steps.check.outputs.ok == 'true'
       - name: Push kernel
         run: |
           d=kaggle/prepare
           sed -i "s#KAGGLE_USERNAME#${KAGGLE_USERNAME}#" $d/kernel-metadata.json
-          sed -i "s#^PART = .*KAWI_PART\$#PART = \"${KAWI_PART}\"#" $d/run.py
-          sed -i "s#^DATA_REPO = .*KAWI_DATA_REPO\$#DATA_REPO = \"${DATA_REPO}\"#" $d/run.py
-          sed -i "s#^REF = .*KAWI_REF\$#REF = \"${GITHUB_SHA}\"#" $d/run.py
-          sed -i "s#^STAGE = .*KAWI_STAGE\$#STAGE = \"${KAWI_STAGE}\"#" $d/run.py
+          sed -i "s/^PART = .*/PART = \"${PART}\"  # KAWI_PART/" $d/run.py
+          sed -i "s/^DATA_REPO = .*/DATA_REPO = \"${DATA_REPO}\"  # KAWI_DATA_REPO/" $d/run.py
+          sed -i "s/^REF = .*/REF = \"${GITHUB_SHA}\"  # KAWI_REF/" $d/run.py
+          sed -i "s/^STAGE = .*/STAGE = \"${STAGE}\"  # KAWI_STAGE/" $d/run.py
           grep -nE "^(PART|DATA_REPO|REF|STAGE) =" $d/run.py
           kaggle kernels push -p $d
-          echo "Kernel kawi-prepare (${KAWI_PART}) dikirim ke Kaggle." >> "$GITHUB_STEP_SUMMARY"
+          echo "Kernel kawi-prepare (${PART}) dikirim ke Kaggle." >> "$GITHUB_STEP_SUMMARY"
+        if: steps.check.outputs.ok == 'true'

@@ -1,6 +1,8 @@
-# Lanjutkan pretraining Kawi di Kaggle GPU (2x T4) dua kali seminggu.
-# Tiap sesi ~11 jam -> ~22 jam/minggu, di bawah kuota GPU gratis Kaggle.
-# Kernel melanjutkan dari checkpoint terakhir di HF dan berhenti sendiri saat max_steps tercapai.
+# Lanjutkan pretraining Kawi di Kaggle GPU (2x T4) — MANUAL saja.
+# Pretraining 100M SELESAI (v0.5.0 dirilis 2026-12-19) -> cron dihapus (FIX audit:
+# cron Senin/Kamis masih aktif padahal tidak ada yang perlu dilatih, boros Actions
+# dan menendang kernel Kaggle nganggur). Workflow ini sekarang hanya untuk smoke-run
+# config baru atau eksperimen kecil.
 name: pretrain
 
 on:
@@ -10,12 +12,13 @@ on:
         description: "Path config training (mis. configs/kawi-tiny.yaml untuk smoke-run)"
         type: string
         default: ""
-  schedule:
-    - cron: "0 15 * * 1,4"   # Senin & Kamis 22:00 WIB
 
 concurrency: pretrain
 
 # NOTE: dataset kawi-creds holds HF_TOKEN. It is PRIVATE (verified 4 Dec 2026).
+# NOTE: pretrain kernel mengunggah ckpt berkala ke KawiLM/kawi-100m-ckpt — setiap
+# commit menambah history storage HF (~1,45GB/jam). Jangan pakai untuk run panjang
+# tanpa menyadari biaya storagenya (59GB sudah pernah terjadi, dibersihkan 2026-12-19).
 
 permissions:
   contents: read
@@ -42,6 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.check.outputs.ok == 'true'
       - run: pip install kaggle
+        if: steps.check.outputs.ok == 'true'
       - name: Siapkan dataset kredensial HF
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -57,7 +61,6 @@ jobs:
           else
             kaggle datasets version -p "$d" -m "update token" --dir-mode zip
           fi
-
         if: steps.check.outputs.ok == 'true'
       - name: Lewati jika sesi sebelumnya masih jalan
         id: status
@@ -74,10 +77,11 @@ jobs:
         run: |
           d=kaggle/pretrain
           sed -i "s#KAGGLE_USERNAME#${KAGGLE_USERNAME}#" $d/kernel-metadata.json
-          sed -i "s#^REF = .*KAWI_REF\$#REF = \"${GITHUB_SHA}\"#" $d/run.py
-          sed -i "s#^CONFIG = .*KAWI_CONFIG\$#CONFIG = \"${CONFIG}\"#" $d/run.py
-          sed -i "s#^DATA_REPO = .*KAWI_DATA_REPO\$#DATA_REPO = \"${DATA_REPO}\"#" $d/run.py
-          sed -i "s#^CKPT_REPO = .*KAWI_CKPT_REPO\$#CKPT_REPO = \"${CKPT_REPO}\"#" $d/run.py
+          sed -i "s/^REF = .*/REF = \"${GITHUB_SHA}\"  # KAWI_REF/" $d/run.py
+          sed -i "s/^CONFIG = .*/CONFIG = \"${CONFIG}\"  # KAWI_CONFIG/" $d/run.py
+          sed -i "s/^DATA_REPO = .*/DATA_REPO = \"${DATA_REPO}\"  # KAWI_DATA_REPO/" $d/run.py
+          sed -i "s/^CKPT_REPO = .*/CKPT_REPO = \"${CKPT_REPO}\"  # KAWI_CKPT_REPO/" $d/run.py
           grep -nE "^(REF|CONFIG|DATA_REPO|CKPT_REPO) =" $d/run.py
           kaggle kernels push -p $d
           echo "Sesi pretraining dikirim ke Kaggle. Pantau di kaggle.com/code/${KAGGLE_USERNAME}/kawi-pretrain" >> "$GITHUB_STEP_SUMMARY"
+        if: steps.status.outputs.run == 'true'

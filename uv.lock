@@ -615,13 +615,13 @@ hub = [
 [package.metadata]
 requires-dist = [
     { name = "datasets", marker = "extra == 'hub'", specifier = ">=2.19" },
-    { name = "huggingface-hub", marker = "extra == 'hub'", specifier = ">=2.5.0" },
+    { name = "huggingface-hub", marker = "extra == 'hub'", specifier = ">=2.7.0" },
     { name = "numpy", specifier = ">=1.24,<3" },
-    { name = "onnx", marker = "extra == 'dev'", specifier = ">=1.15,<2" },
+    { name = "onnx", marker = "extra == 'dev'", specifier = ">=1.23.2,<2" },
     { name = "onnxruntime", marker = "extra == 'dev'", specifier = ">=1.17,<2" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0" },
-    { name = "pyyaml", specifier = ">=6.0,<7" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.2.0" },
+    { name = "pyyaml", specifier = ">=6.0.4,<7" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.6" },
     { name = "safetensors", specifier = ">=0.8.0,<1" },
     { name = "tokenizers", specifier = ">=0.23.3,<1" },
     { name = "torch", specifier = ">=2.14.1,<3" },
