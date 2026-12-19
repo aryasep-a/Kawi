@@ -18,7 +18,7 @@ kemampuan, strategi teknis, dan cara mengukur kemajuan. Tahapan per fase ada di
 | Keluarga model | **Kawi Base** (pretraining), **Kawi Instruct** (instruksi), **Kawi Agent** (model + kemampuan alat) |
 | Pengembang | aryasep-a |
 | Lisensi | Kode: MIT. Bobot model: Apache-2.0 |
-| Status | **v0.5.0-Base DIRILIS 2026-12-19** — pretraining 100M tuntas 10.000/10.000 langkah (5,24B token; val 2.3052, bpb 0.8909; HF `KawiLM/kawi-100m` publik Apache-2.0). Pondasi SFT v1.0 siap (converter v3, dataset assembled 10.108 pasangan 0 dup/0 kontaminasi, kernel Kaggle + workflow dispatch). Berikutnya: jalankan SFT (tahap A+B) -> eval gate -> rilis Instruct v1.0.0. **Skema rilis: v0.5.0 = 100M Base (tuntas); v1.0.0 = Base + Instruct + eval gate; v1.5.0 = recipe baru yang diuji dengan ukuran noise seed. Era berikutnya (300/500M, corpus dan recipe baru) pindah ke repo terpisah.** |
+| Status | v0.3.2.dev0 — **v0.5.0-Base DIRILIS 2026-12-19** — pretraining 100M tuntas 10.000/10.000 langkah (5,24B token; val 2.3052, bpb 0.8909; HF `KawiLM/kawi-100m` publik Apache-2.0). Pondasi SFT v1.0 siap (converter v3, dataset assembled 10.108 pasangan 0 dup/0 kontaminasi, kernel Kaggle + workflow dispatch). Berikutnya: jalankan SFT (tahap A+B) -> eval gate -> rilis Instruct v1.0.0. **Skema rilis: v0.5.0 = 100M Base (tuntas); v1.0.0 = Base + Instruct + eval gate; v1.5.0 = recipe baru yang diuji dengan ukuran noise seed. Era berikutnya (300/500M, corpus dan recipe baru) pindah ke repo terpisah.** |
 | Slogan | "From poet to machine." / "Dari penyair, jadi mesin." |
 
 **Kawi adalah model, bukan produk.** Kawi bukan aplikasi chat, bukan kumpulan script atau
