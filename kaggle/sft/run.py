@@ -108,6 +108,9 @@ def steps_for(n_pairs: int, epochs: int, mb: int, ga: int) -> int:
 
 def run_stage(cfg_path: str, out_key: str) -> dict:
     cfg = yaml.safe_load(open(cfg_path))
+    if out_key == "b":
+        # FIX SFT-01: config B path-nya placeholder; pakai dataset human yang memang diunduh.
+        cfg["train"]["sft_path"] = str(data / "human" / "train.jsonl")
     sft_path = Path(cfg["train"]["sft_path"])
     n_pairs = sum(1 for _ in open(sft_path))
     mb, ga = cfg["train"]["micro_batch"], cfg["train"]["grad_accum"]

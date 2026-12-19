@@ -13,7 +13,7 @@ license: {license}
 language: [code, en, id]
 library_name: transformers
 pipeline_tag: text-generation
-tags: [code, software-engineering, computer-engineering, indonesian, kawi, from-scratch, fill-in-the-middle, llama-architecture, gguf]
+tags: [code, software-engineering, computer-engineering, indonesian, kawi, from-scratch, fill-in-the-middle, llama-architecture]
 datasets: [bigcode/starcoderdata, jon-tow/starcoderdata-python-edu, HuggingFaceTB/smollm-corpus,
            common-pile/stackexchange_filtered, HuggingFaceFW/fineweb-2, wikimedia/wikipedia]
 ---
@@ -23,7 +23,7 @@ datasets: [bigcode/starcoderdata, jon-tow/starcoderdata-python-edu, HuggingFaceT
 Model AI untuk **software engineering, programming, dan computer engineering**, {params_m}M parameter,
 **dilatih dari nol**:
 arsitektur, tokenizer, dan bobot dibuat sendiri, tidak diturunkan dari model atau API AI lain.
-Memahami instruksi bahasa Indonesia dan Inggris, serta kode di 13 bahasa pemrograman.
+{capability}
 
 | | |
 |---|---|
@@ -51,8 +51,6 @@ tok = AutoTokenizer.from_pretrained("{repo}")
 model = AutoModelForCausalLM.from_pretrained("{repo}")
 {usage}
 ```
-
-GGUF (llama.cpp): `llama-cli -m kawi-100m-{stage}-q8_0.gguf {gguf_flags}`
 
 ## Data
 
@@ -122,13 +120,18 @@ def main() -> None:
         stage=a.stage,
         stage_title="100M (base)" if base else "100M Instruct",
         version=a.version,
+        capability=(
+            "Dilatih pada kode 13 bahasa pemrograman, teks teknik, Inggris, dan Indonesia. "
+            "Ini model **base** — belum di-instruction-tune, hanya melanjutkan teks/kode."
+            if base
+            else "Memahami instruksi bahasa Indonesia dan Inggris, serta kode di 13 bahasa pemrograman."
+        ),
         params_m=round(ev.get("meta", {}).get("params", 0) / 1e6, 1),
         step=ev.get("meta", {}).get("step", "?"),
         vocab_size=m.get("vocab_size") if m.get("vocab_size") != "auto" else 32000,
         eval_rows="\n".join(rows) or "| - | - |",
         repo=repo,
         usage=usage,
-        gguf_flags='-p "def quicksort(xs):"' if base else "-cnv --jinja",
         data_repo=a.data_repo,
         limits="hanya melanjutkan kode/teks (belum mengikuti instruksi)" if base
         else "kemampuan instruksi dan penalarannya terbatas; selalu jalankan test sebelum memakai kodenya",

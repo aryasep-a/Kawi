@@ -1,20 +1,18 @@
 # Kawi
 
-A from-scratch, bilingual (Indonesian–English) language model — Kawi-100M pretraining in progress.
+A from-scratch, bilingual (Indonesian–English) language model — Kawi-100M Base **v0.5.0 is released**.
 
-Status snapshot (2026-12-14; latest recorded session-4 report): **8,406 / 10,000 steps (84.06%)**,
-approximately **4.41B / 5.24B training tokens**. The latest reported checkpoint has validation
-loss **2.3231** (best so far). These are dated report metrics, not live telemetry; the checkpoint
-repository is private. Session 4 ended at its time budget after the weekly Kaggle GPU quota was
-exhausted, not because of a training error. The remaining 1,594 steps are estimated at ~9.3 GPU
-hours; the next session is planned after the quota reset on 2026-12-20. Corpus F1 is released on Hugging Face
+Status snapshot (2026-12-19): **pretraining complete** — 10,000 / 10,000 steps, 5.24B training tokens,
+final validation loss **2.3052** and held-out eval loss **2.3367** (separate measurements). The base
+model is public on Hugging Face ([KawiLM/kawi-100m](https://huggingface.co/KawiLM/kawi-100m), Apache-2.0):
+HumanEval pass@1 0.0, MBPP 0.39%, MMLU-eng 26.2% — honest base-model numbers. SFT v1.0 foundation is
+ready (Kaggle kernel + dispatch workflow, 2-stage A/B training); SFT training is pending on Kaggle GPU
+quota (weekly reset Saturday UTC). Corpus F1 is released on Hugging Face
 ([KawiLM/kawi-corpus](https://huggingface.co/datasets/KawiLM/kawi-corpus), 11,671,849,461 train
 tokens across 12 parts). The 20M recipe ablations and F3 recipe gates are complete: tech 25%,
 FIM 0.5, sequence length 1024, no data annealing. See
 [docs/experiments/f2-ablation.md](docs/experiments/f2-ablation.md) and
-[docs/release-runbook.md](docs/release-runbook.md). SFT dataset converter v3 is implemented;
-dataset assembly, preprocessing, fine-tuning, and release evaluation are not yet reported as
-complete.
+[docs/release-runbook.md](docs/release-runbook.md).
 
 Want to try it quickly? You need Python 3.10+ and torch (see Usage):
 
@@ -39,22 +37,20 @@ Working:
 
 - BPE tokenizer, released 11.67B-token corpus, and data pipeline (cleaning, FIM, decontamination, sharding).
 - Llama-style 100M architecture and locked pretraining recipe.
-- 100M pretraining run underway; latest recorded snapshot: step 8,406 / 10,000 (84.06%).
+- 100M pretraining complete (10,000 steps, 5.24B tokens); **v0.5.0 Base released on HF**.
 - Evaluation tooling: bits-per-byte, execution-based code evaluation, multiple choice, golden set, and release gate.
-- SFT v3 converter for six human-written/curated sources; final preprocessing remains a separate `prep-sft` gate.
+- SFT v1.0 foundation: converter v3, assembled dataset (10,108 pairs, 0 dupes, 0 golden contamination), Kaggle kernel + dispatch workflow.
 
 Not yet:
 
-- Completed 100M pretraining and final base evaluation.
-- Public Kawi-100M Base release.
-- SFT dataset finalization, fine-tuning, Instruct evaluation, and release.
+- SFT training run (Stage A/B) and Instruct evaluation/release.
 
 ## Release plan
 
 The story of this repo ends at **v1.5**; the next era (300/500M, new corpus, new recipe)
 moves to a separate repository (`Kawi2`).
 
-- **v0.5.0** — Kawi-100M **Base** (pretraining, in progress)
+- **v0.5.0** — Kawi-100M **Base** (released 2026-12-19)
 - **v1.0.0** — 100M **Base + Instruct (SFT)** with the current eval gates, as measured
 - **v1.5.0** — a second recipe that attempts a satisfying pass (with measured seed
   noise as the significance bar; if it does not pass, v1.0 stays the honest final of

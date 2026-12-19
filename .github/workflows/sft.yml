@@ -19,6 +19,10 @@ on:
 concurrency: sft
 
 # NOTE: dataset kawi-creds holds HF_TOKEN. It is PRIVATE (verified 4 Dec 2026).
+# FIX SFT-04: concurrency sft hanya menserialisasi job push GitHub (pendek) —
+# dispatch berulang tetap membuat versi kernel baru. Push-selalu adalah keputusan
+# owner (versi baru menendang antrean QUEUED); status sebelum push selalu dicetak
+# agar dispatch berulang terlihat di ringkasan.
 
 permissions:
   contents: read
@@ -44,6 +48,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.check.outputs.ok == 'true'
       - run: pip install kaggle
+        if: steps.check.outputs.ok == 'true'
       - name: Siapkan dataset kredensial HF
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -64,11 +69,36 @@ jobs:
         run: |
           s=$(kaggle kernels status "${KAGGLE_USERNAME}/kawi-sft" 2>&1 || true)
           echo "status sebelum push: $s"
+          if echo "$s" | grep -q "Permission 'kernels.get' was denied"; then
+            echo "WARNING: kernels.get ditolak — cek secrets KAGGLE_USERNAME/KAGGLE_API_TOKEN (FIX SFT-03)." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           d=kaggle/sft
           sed -i "s#KAGGLE_USERNAME#${KAGGLE_USERNAME}#" $d/kernel-metadata.json
-          sed -i "s#^REF = .*KAWI_REF\\\$#REF = \"${GITHUB_SHA}\"#" $d/run.py
-          sed -i "s#^CONFIG_A = .*KAWI_CONFIG_A\\\$#CONFIG_A = \"${CONFIG_A}\"#" $d/run.py
-          sed -i "s#^CONFIG_B = .*KAWI_CONFIG_B\\\$#CONFIG_B = \"${CONFIG_B}\"#" $d/run.py
+          sed -i "s/^REF = .*/REF = \"${GITHUB_SHA}\"  # KAWI_REF/" $d/run.py
+          sed -i "s/^CONFIG_A = .*/CONFIG_A = \"${CONFIG_A}\"  # KAWI_CONFIG_A/" $d/run.py
+          sed -i "s/^CONFIG_B = .*/CONFIG_B = \"${CONFIG_B}\"  # KAWI_CONFIG_B/" $d/run.py
           grep -nE "^(REF|CONFIG_A|CONFIG_B) =" $d/run.py
           kaggle kernels push -p $d
           echo "Sesi SFT dikirim ke Kaggle. Pantau di kaggle.com/code/${KAGGLE_USERNAME}/kawi-sft" >> "$GITHUB_STEP_SUMMARY"
+        if: steps.check.outputs.ok == 'true'
+      - name: Poll status kernel (FAIL kalo Kaggle ERROR — FIX SFT-02)
+        run: |
+          deadline=$(( $(date +%s) + 350*60 ))   # 5 jam 50 menit; batas job GitHub 6 jam
+          last=""
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            sleep 300
+            last=$(kaggle kernels status "${KAGGLE_USERNAME}/kawi-sft" 2>&1 || true)
+            echo "$(date -u +%H:%M:%SZ) $last"
+            if echo "$last" | grep -qiE "(complete|error|cancel)"; then break; fi
+          done
+          echo "status akhir Kaggle: $last" >> "$GITHUB_STEP_SUMMARY"
+          if echo "$last" | grep -qi "error"; then
+            echo "Kernel Kaggle ERROR — cek log di kaggle.com/code/${KAGGLE_USERNAME}/kawi-sft" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ -z "$last" ] || echo "$last" | grep -qi "Permission"; then
+            echo "STATUS Kaggle tidak bisa dibaca (kernels.get denied) — cek secrets (FIX SFT-03)." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "$last" | grep -qi "complete" || echo "Masih QUEUED/RUNNING di batas 5 jam — lanjutkan pantau manual di Kaggle." >> "$GITHUB_STEP_SUMMARY"
+        if: steps.check.outputs.ok == 'true'

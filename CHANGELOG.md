@@ -1,5 +1,43 @@
 # Changelog
 
+## [v0.5.0] - 2026-12-19 — Kawi-100M Base RELEASE
+
+### Pretraining & rilis (2026-12-19)
+- **v0.5.0-Base DIRILIS**: pretraining 100M tuntas 10.000/10.000 langkah (5,24B token),
+  val 2.3052, bpb 0.8909 (ppl 10,35).
+- bpb per sumber: code 0,598 | py 0,624 | git 0,757 | tech 1,016 | id 1,020 | en 1,129.
+- Gate v0.5.0 lolos; eval.json lengkap; sampel generation koheren untuk base model;
+  HumanEval pass@1 0.0 + MBPP 0,39% + MMLU-eng 26,2% dicatat jujur di model card.
+- Rilis: HF `KawiLM/kawi-100m` (publik, Apache-2.0, safetensors + best.pt + eval), tag git v0.5.0.
+
+### SFT v1.0 pondasi (2026-12-19)
+- Converter v3 diperbaiki (OASST1 root-chain 1.515 -> 2.478; TyDiQA 12 shard;
+  IDK-MRC human-only dari GitHub resmi) + `assemble_sft_v1.py`: 10.108 pasangan
+  (train 9.603 + val 505), 0 duplikat global, 0 kontaminasi golden.
+- Kaggle kernel `kawi-sft` + workflow `sft.yml` (dispatch manual, tanpa cron):
+  konversi -> assemble -> tahap A (2 epoch) -> tahap B anneal human-only (3 epoch)
+  -> sampel -> upload HF `KawiLM/kawi-100m-sft-ckpt` (privat).
+
+### Audit fixes (2026-12-19)
+- FIX SFT-01: kernel SFT menimpa `sft_path` Stage B ke dataset human yang diunduh
+  (`/tmp/sft/assets/human/train.jsonl`) — sebelumnya config B menunjuk path yang
+  tidak ada dan Stage B pasti FileNotFoundError.
+- FIX SFT-02: workflow SFT kini mem-poll status kernel Kaggle (max ~5 jam) dan
+  FAIL jika kernel ERROR — green check tidak lagi berarti "push berhasil saja".
+- FIX SFT-03: status pre-push tidak menelan error diam-diam; permission
+  `kernels.get` denied kini memunculkan warning eksplisit di ringkasan.
+- FIX SFT-05: substitusi sed REF/CONFIG_A/CONFIG_B diperbaiki (backslash `\$`
+  sebelum anchor membuat substitusi tidak pernah terjadi) — kernel kini clone
+  commit pemicu `${GITHUB_SHA}`, bukan main.
+- FIX SFT-06: semua step setelah guard secrets dikondisikan `ok == 'true'`.
+- FIX SFT-07: `tests/test_sft_regression.py` (8 tes) menutup path Stage B,
+  substitusi workflow, guard secrets, polling, dan pinning commit.
+- HF: model card dikoreksi (klaim "memahami instruksi" -> "base, belum di-tune";
+  baris GGUF dihapus karena artifact tidak ada); dataset card ditambahkan untuk
+  `KawiLM/kawi-sft-human` dan `KawiLM/kawi-sft-v1-assembled`.
+- Catatan storage: `KawiLM/kawi-100m-ckpt` memakai ~59,2 GB (47 commit, revisi
+  historis). Review retensi sebelum upload ckpt SFT.
+
 ## [Unreleased] - 0.3.2.dev0
 
 ### Dokumentasi (2026-12-14)

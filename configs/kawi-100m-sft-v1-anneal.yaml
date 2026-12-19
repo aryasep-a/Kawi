@@ -13,7 +13,8 @@ model:
   tie_embeddings: true
 train:
   mode: sft
-  sft_path: data/processed/sft-v2/train.jsonl   # ditimpa kernel (diunduh dari HF)
+  sft_path: data/processed/sft-v2/train.jsonl   # placeholder — kernel WAJIB timpa ke /tmp/sft/assets/human/train.jsonl (FIX SFT-01)
+  # NOTE: validation.jsonl dari HF tidak dipakai trainer (hanya dukung split internal sft_val_frac).
   init_from: artifacts/kawi-100m-sft-a/best.pt
   tokenizer: data/tokenizer
   out_dir: artifacts/kawi-100m-sft-b
