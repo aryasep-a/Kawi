@@ -77,9 +77,9 @@ jobs:
         run: |
           d=kaggle/pretrain
           sed -i "s#KAGGLE_USERNAME#${KAGGLE_USERNAME}#" $d/kernel-metadata.json
-          sed -i "s/^REF = .*/REF = \"${GITHUB_SHA}\"  # KAWI_REF/" $d/run.py
-          sed -i "s/^CONFIG = .*/CONFIG = \"${CONFIG}\"  # KAWI_CONFIG/" $d/run.py
-          sed -i "s/^DATA_REPO = .*/DATA_REPO = \"${DATA_REPO}\"  # KAWI_DATA_REPO/" $d/run.py
+          sed -i "s@^REF = .*@REF = \"${GITHUB_SHA}\"  # KAWI_REF@" $d/run.py
+          sed -i "s@^CONFIG = .*@CONFIG = \"${CONFIG}\"  # KAWI_CONFIG@" $d/run.py
+          sed -i "s@^DATA_REPO = .*@DATA_REPO = \"${DATA_REPO}\"  # KAWI_DATA_REPO@" $d/run.py
           sed -i "s/^CKPT_REPO = .*/CKPT_REPO = \"${CKPT_REPO}\"  # KAWI_CKPT_REPO/" $d/run.py
           grep -nE "^(REF|CONFIG|DATA_REPO|CKPT_REPO) =" $d/run.py
           kaggle kernels push -p $d

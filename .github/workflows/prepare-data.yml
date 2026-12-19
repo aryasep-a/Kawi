@@ -70,10 +70,10 @@ jobs:
         run: |
           d=kaggle/prepare
           sed -i "s#KAGGLE_USERNAME#${KAGGLE_USERNAME}#" $d/kernel-metadata.json
-          sed -i "s/^PART = .*/PART = \"${PART}\"  # KAWI_PART/" $d/run.py
-          sed -i "s/^DATA_REPO = .*/DATA_REPO = \"${DATA_REPO}\"  # KAWI_DATA_REPO/" $d/run.py
-          sed -i "s/^REF = .*/REF = \"${GITHUB_SHA}\"  # KAWI_REF/" $d/run.py
-          sed -i "s/^STAGE = .*/STAGE = \"${STAGE}\"  # KAWI_STAGE/" $d/run.py
+          sed -i "s@^PART = .*@PART = \"${PART}\"  # KAWI_PART@" $d/run.py
+          sed -i "s@^DATA_REPO = .*@DATA_REPO = \"${DATA_REPO}\"  # KAWI_DATA_REPO@" $d/run.py
+          sed -i "s@^REF = .*@REF = \"${GITHUB_SHA}\"  # KAWI_REF@" $d/run.py
+          sed -i "s@^STAGE = .*@STAGE = \"${STAGE}\"  # KAWI_STAGE@" $d/run.py
           grep -nE "^(PART|DATA_REPO|REF|STAGE) =" $d/run.py
           kaggle kernels push -p $d
           echo "Kernel kawi-prepare (${PART}) dikirim ke Kaggle." >> "$GITHUB_STEP_SUMMARY"
